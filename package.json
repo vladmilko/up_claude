@@ -1,0 +1,30 @@
+{
+  "name": "up_claude",
+  "version": "0.0.1",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": "^22.22.3 || ^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n ui,backend -c cyan,magenta \"npm:dev:ui\" \"npm:dev:backend\"",
+    "dev:ui": "npm run dev -w ui",
+    "dev:backend": "npm run dev -w backend",
+    "build": "npm run build --workspaces",
+    "start": "concurrently -k -n ui,backend -c cyan,magenta \"npm:start:ui\" \"npm:start:backend\"",
+    "start:ui": "npm run start -w ui",
+    "start:backend": "npm run start:prod -w backend",
+    "lint": "npm run lint --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces --if-present",
+    "test:e2e": "npm run test:e2e --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "prettier": "^3.10.3"
+  }
+}
