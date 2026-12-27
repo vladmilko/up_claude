@@ -4,6 +4,7 @@ import { APP_PIPE } from '@nestjs/core';
 import { CqrsModule } from '@nestjs/cqrs';
 import { AppController } from './app.controller.js';
 import { AuthModule } from './auth/auth.module.js';
+import { MeetingsModule } from './meetings/meetings.module.js';
 import { GetHelloHandler } from './queries/get-hello.handler.js';
 
 @Module({
@@ -11,6 +12,7 @@ import { GetHelloHandler } from './queries/get-hello.handler.js';
     ConfigModule.forRoot({ isGlobal: true }),
     CqrsModule.forRoot(),
     AuthModule,
+    MeetingsModule,
   ],
   controllers: [AppController],
   providers: [
