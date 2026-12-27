@@ -19,6 +19,7 @@
     "lint": "npm run lint --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "test": "npm run test --workspaces --if-present",
+    "test:cov": "npm run test:cov --workspaces --if-present",
     "test:e2e": "npm run test:e2e --workspaces --if-present",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

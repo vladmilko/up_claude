@@ -1,10 +1,22 @@
-import { Module } from '@nestjs/common';
+import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_PIPE } from '@nestjs/core';
+import { CqrsModule } from '@nestjs/cqrs';
 import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
+import { AuthModule } from './auth/auth.module.js';
+import { GetHelloHandler } from './queries/get-hello.handler.js';
 
 @Module({
-  imports: [],
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    CqrsModule.forRoot(),
+    AuthModule,
+  ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    GetHelloHandler,
+    // Здесь, а не в main.ts, чтобы валидация работала и в e2e-тестах.
+    { provide: APP_PIPE, useFactory: () => new StandardSchemaValidationPipe() },
+  ],
 })
 export class AppModule {}

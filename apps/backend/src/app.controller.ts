@@ -1,12 +1,13 @@
 import { Controller, Get } from '@nestjs/common';
-import { AppService } from './app.service.js';
+import { QueryBus } from '@nestjs/cqrs';
+import { GetHelloQuery } from './queries/get-hello.query.js';
 
 @Controller()
 export class AppController {
-  constructor(private readonly appService: AppService) {}
+  constructor(private readonly queryBus: QueryBus) {}
 
   @Get()
-  getHello(): string {
-    return this.appService.getHello();
+  getHello(): Promise<string> {
+    return this.queryBus.execute(new GetHelloQuery());
   }
 }

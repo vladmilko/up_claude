@@ -1,22 +1,29 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { CqrsModule } from '@nestjs/cqrs';
 import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
+import { GetHelloHandler } from './queries/get-hello.handler.js';
 
 describe('AppController', () => {
-  let appController: AppController;
+  let moduleRef: TestingModule;
 
   beforeEach(async () => {
-    const app: TestingModule = await Test.createTestingModule({
+    moduleRef = await Test.createTestingModule({
+      imports: [CqrsModule.forRoot()],
       controllers: [AppController],
-      providers: [AppService],
+      providers: [GetHelloHandler],
     }).compile();
+    await moduleRef.init();
+  });
 
-    appController = app.get<AppController>(AppController);
+  afterEach(async () => {
+    await moduleRef.close();
   });
 
   describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+    it('should return "Hello World!"', async () => {
+      await expect(moduleRef.get(AppController).getHello()).resolves.toBe(
+        'Hello World!',
+      );
     });
   });
 });

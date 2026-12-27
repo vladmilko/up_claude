@@ -14,3 +14,6 @@ next-env.d.ts
 .DS_Store
 
 .claude/settings.local.json
+
+# Prisma Client генерируется из schema.prisma
+apps/backend/src/generated/

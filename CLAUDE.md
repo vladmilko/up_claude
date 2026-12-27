@@ -25,6 +25,7 @@ npm start              # production-запуск, сначала нужен buil
 npm run lint
 npm run typecheck
 npm test               # unit-тесты (сейчас только backend)
+npm run test:cov       # unit-тесты с проверкой покрытия ≥ 95%
 npm run test:e2e
 npm run format         # Prettier по всему репозиторию
 npm run format:check
@@ -37,6 +38,24 @@ npm run format:check
 
 - Форматтер один: Prettier, конфиг в корне (`.prettierrc`). Отдельные конфиги в приложениях не заводить.
 - Линтеры разные, это настройки по умолчанию от генераторов: в `ui` ESLint (`apps/ui/eslint.config.mjs`), в `backend` oxlint с type-aware правилами (`apps/backend/.oxlintrc.json`).
+
+## База данных
+
+PostgreSQL из `compose.yaml` (порт 5433), ORM — Prisma 7 (не обновлять до 8 без миграции: там другой CLI). Схема и миграции: `apps/backend/prisma/`.
+
+```bash
+docker compose up -d
+cp apps/backend/.env.example apps/backend/.env   # и задать JWT_SECRET
+npm run db:deploy -w backend                     # применить миграции
+npm run db:migrate -w backend                    # новая миграция после правки схемы
+npm run db:generate -w backend                   # перегенерировать клиент после правки схемы
+```
+
+e2e-тесты backend требуют запущенной базы.
+
+## CQRS
+
+backend построен на `@nestjs/cqrs`. Контроллер не содержит бизнес-логики и обращается к `CommandBus` (изменение состояния) или `QueryBus` (только чтение). Команды и запросы лежат в `commands/` и `queries/` модуля рядом с обработчиками и их unit-тестами.
 
 ## Особенности
 
