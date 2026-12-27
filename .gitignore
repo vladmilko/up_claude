@@ -17,3 +17,6 @@ next-env.d.ts
 
 # Prisma Client генерируется из schema.prisma
 apps/backend/src/generated/
+
+# Артефакты Playwright MCP (снимки, скриншоты, логи)
+.playwright-mcp/
