@@ -5,6 +5,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { AuthController } from './auth.controller.js';
 import { RegisterUserHandler } from './commands/register-user.handler.js';
+import { JwtAuthGuard } from './jwt-auth.guard.js';
 import { VerifyCredentialsHandler } from './queries/verify-credentials.handler.js';
 import { TokenService } from './token.service.js';
 
@@ -24,7 +25,10 @@ import { TokenService } from './token.service.js';
     RegisterUserHandler,
     VerifyCredentialsHandler,
     TokenService,
+    JwtAuthGuard,
     { provide: PasswordHasher, useFactory: () => new PasswordHasher() },
   ],
+  // Для защиты маршрутов в других модулях: @UseGuards(JwtAuthGuard).
+  exports: [JwtModule, JwtAuthGuard],
 })
 export class AuthModule {}

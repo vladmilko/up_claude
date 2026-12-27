@@ -3,3 +3,8 @@ export interface AuthUser {
   id: string;
   email: string;
 }
+
+export interface AuthenticatedRequest {
+  headers: { authorization?: string };
+  user?: AuthUser;
+}
