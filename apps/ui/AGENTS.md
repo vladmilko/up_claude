@@ -15,3 +15,24 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Проект
+
+Next.js 16 (App Router), React 19, Tailwind CSS 4, HeroUI 3. Порт 3000. Код лежит в `src/`, алиас `@/*` указывает на `src/*`. Команды и структура описаны в `README.md`, общие правила монорепозитория — в корневом `CLAUDE.md`.
+
+После изменений из корня: `npm run lint -w ui`, `npm run typecheck -w ui`, `npm run format:check`. Тестов в `ui` пока нет.
+
+## Next.js
+
+- Включён `cacheComponents`: некэшированные данные и request-time API (`cookies()`, `headers()`) читаются внутри `<Suspense>`, кэширование — через `use cache`.
+- `cacheComponents` не поддерживает `export const runtime` в маршрутах.
+- При навигации предыдущий маршрут скрывается через `<Activity>`, а не размонтируется: состояние компонентов сохраняется.
+- Включён `partialPrefetching`: больше, чем статическую часть маршрута, заранее загружает только `<Link prefetch={true}>`.
+
+## Стили и компоненты
+
+- Компоненты берутся из `@heroui/react`. Это v3: API отличается от v2, `HeroUIProvider` не нужен. Документацию компонентов смотреть через skill `heroui-react`, а не по памяти.
+- Порядок импортов в `globals.css` не менять: `tailwindcss`, затем `@heroui/styles`.
+- Тёмная тема включается атрибутом `data-theme` (скрипт в `layout.tsx`), а не `prefers-color-scheme`. Цвета брать из токенов темы HeroUI (`bg-background`, `text-foreground` и т. п.): они переключаются вместе с темой. Вариант `dark:` тоже учитывает `data-theme`, но для цветов из токенов он не нужен.
+- Tailwind подключён через `@tailwindcss/turbopack` в `next.config.ts`; `postcss.config` не добавлять.
+- Для производительности React и Next.js есть skill `vercel-react-best-practices`.
