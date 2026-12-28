@@ -36,7 +36,7 @@ npm run format:check
 
 ## Git-хуки
 
-Husky: `.husky/pre-commit` перед каждым коммитом запускает lint-staged (линтер только по staged-файлам, конфиги `apps/*/.lintstagedrc.*`; при staged `.ts`/`.tsx` в `src` или `test` приложения — ещё и его unit-тесты с покрытием 100%) и `npm test`. Хуки подключаются сами при `npm install` (скрипт `prepare`). E2e в хук не входят: им нужна база.
+Husky: `.husky/pre-commit` перед каждым коммитом запускает lint-staged (линтер только по staged-файлам, конфиги `apps/*/.lintstagedrc.*`; при staged `.ts`/`.tsx` в `src` или `test` приложения — ещё и его unit-тесты с покрытием 100%) и `npm test`. Хуки подключаются сами при `npm install` (скрипт `prepare`). `.husky/pre-push` перед push проверяет весь репозиторий: `format:check`, `lint`, `typecheck`, `test:cov`, `test:e2e` и `build`. Для push нужна запущенная база с применёнными миграциями (`docker compose up -d`). В pre-commit e2e не входят.
 
 ## Линтинг и форматирование
 
