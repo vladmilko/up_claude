@@ -2,7 +2,7 @@
 
 Веб-приложение монорепозитория: Next.js 16 (App Router), React 19, Tailwind CSS 4, HeroUI 3.
 
-Есть вход `/login`, регистрация `/register` и главная `/` со встречами пользователя (только после входа).
+Есть вход `/login`, регистрация `/register` и главная `/` со встречами пользователя (только после входа). С главной можно выйти из аккаунта.
 
 Вход и регистрация обращаются к `backend` (`POST /auth/login`, `POST /auth/register`) из Server Actions и сохраняют токен в `httpOnly` cookie `access_token`. Адрес backend задаётся переменной `BACKEND_URL` (по умолчанию `http://localhost:3001`).
 
@@ -37,6 +37,8 @@ src/app/
   login/        страница входа: форма и Server Action
   register/     страница регистрации: форма и Server Action
   page.tsx      главная страница со встречами
+  actions.ts    Server Action выхода
+  *.tsx         карточка и время встречи, кнопки выхода и повтора
   globals.css   Tailwind, стили HeroUI, шрифты темы
 src/components/ общие компоненты
 src/lib/        сессия и запрос встреч
