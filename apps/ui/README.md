@@ -2,9 +2,11 @@
 
 Веб-приложение монорепозитория: Next.js 16 (App Router), React 19, Tailwind CSS 4, HeroUI 3.
 
-Есть страница регистрации `/register`; на главной пока остаётся шаблон `create-next-app`.
+Есть вход `/login`, регистрация `/register` и главная `/` со встречами пользователя (только после входа).
 
-Регистрация отправляет `POST /auth/register` на `backend` из Server Action и сохраняет токен в `httpOnly` cookie `access_token`. Адрес backend задаётся переменной `BACKEND_URL` (по умолчанию `http://localhost:3001`).
+Вход и регистрация обращаются к `backend` (`POST /auth/login`, `POST /auth/register`) из Server Actions и сохраняют токен в `httpOnly` cookie `access_token`. Адрес backend задаётся переменной `BACKEND_URL` (по умолчанию `http://localhost:3001`).
+
+Без cookie `src/proxy.ts` перенаправляет с `/` на `/login`; на `/login` ведёт и ответ `401` от `backend`. Главная берёт встречи из `GET /meetings` и показывает незавершённые и три последние прошедшие.
 
 ## Запуск
 
@@ -32,9 +34,13 @@ npm run dev:ui
 ```
 src/app/
   layout.tsx    корневой layout: шрифты, выбор темы
+  login/        страница входа: форма и Server Action
   register/     страница регистрации: форма и Server Action
-  page.tsx      главная страница
+  page.tsx      главная страница со встречами
   globals.css   Tailwind, стили HeroUI, шрифты темы
+src/components/ общие компоненты
+src/lib/        сессия и запрос встреч
+src/proxy.ts    защита главной страницы
 public/         статические файлы
 ```
 
