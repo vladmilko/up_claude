@@ -26,8 +26,10 @@ npm run dev:ui
 | `npm start -w ui`         | запуск собранного приложения                    |
 | `npm run lint -w ui`      | ESLint                                          |
 | `npm run typecheck -w ui` | генерация типов маршрутов и проверка TypeScript |
+| `npm test -w ui`          | unit-тесты                                      |
+| `npm run test:cov -w ui`  | unit-тесты с порогом покрытия 100%              |
 
-Тестов в `ui` пока нет.
+Тесты лежат рядом с кодом (`*.spec.ts(x)`) и не требуют запущенного `backend`.
 
 ## Структура
 

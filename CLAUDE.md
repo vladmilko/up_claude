@@ -24,8 +24,8 @@ npm run build
 npm start              # production-запуск, сначала нужен build
 npm run lint
 npm run typecheck
-npm test               # unit-тесты (сейчас только backend)
-npm run test:cov       # unit-тесты с проверкой покрытия ≥ 95%
+npm test               # unit-тесты ui и backend
+npm run test:cov       # unit-тесты с проверкой покрытия 100%
 npm run test:e2e
 npm run format         # Prettier по всему репозиторию
 npm run format:check
@@ -33,6 +33,10 @@ npm run format:check
 
 Один workspace: `npm run <script> -w ui|backend`.
 Новая зависимость: `npm install <pkg> -w ui|backend`. Lock-файл один, в корне.
+
+## Git-хуки
+
+Husky: `.husky/pre-commit` перед каждым коммитом запускает lint-staged (линтер только по staged-файлам, конфиги `apps/*/.lintstagedrc.*`; при staged `.ts`/`.tsx` в `src` или `test` приложения — ещё и его unit-тесты с покрытием 100%) и `npm test`. Хуки подключаются сами при `npm install` (скрипт `prepare`). E2e в хук не входят: им нужна база.
 
 ## Линтинг и форматирование
 

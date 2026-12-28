@@ -22,10 +22,13 @@
     "test:cov": "npm run test:cov --workspaces --if-present",
     "test:e2e": "npm run test:e2e --workspaces --if-present",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "prepare": "husky"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
     "prettier": "^3.10.3"
   }
 }
