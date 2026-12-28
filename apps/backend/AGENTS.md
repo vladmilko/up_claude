@@ -23,6 +23,6 @@ The Prisma schema and migrations are in `prisma/`. The client is generated into 
 
 ## Tests
 
-Unit tests sit beside the code as `*.spec.ts` and need no database (`npm test`). E2e tests are in `test/` and need a running database with migrations applied (`npm run test:e2e`).
+Unit tests sit beside the code as `*.spec.ts` and need no database (`npm test`). E2e tests are in `test/` and need a running database with migrations applied (`npm run test:e2e`). After a fully passed run, `test/global-setup.ts` deletes the users it created (their meetings go with them); after a failed run they stay. Take emails from `uniqueEmail()` so the cleanup finds them.
 
 When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.

@@ -1,14 +1,12 @@
-import { createHmac, randomUUID } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { uniqueEmail } from './unique-email.js';
 
 const PASSWORD = 'Str0ng-Passw0rd!';
-
-// Тесты не чистят базу, поэтому каждый берёт свой email.
-const uniqueEmail = () => `e2e-${randomUUID()}@example.com`;
 
 const decodePart = (part: string): Record<string, unknown> =>
   JSON.parse(Buffer.from(part, 'base64url').toString('utf8'));

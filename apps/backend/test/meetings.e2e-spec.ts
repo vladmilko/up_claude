@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
+import { uniqueEmail } from './unique-email.js';
 
 const meetingBody = (override: object = {}) => ({
   title: 'Планёрка',
@@ -35,12 +36,12 @@ describe('Meetings (e2e)', () => {
 
   const http = () => request(app.getHttpServer());
 
-  // База не чистится, поэтому каждый тест берёт нового пользователя.
+  // База общая для всех тестов, поэтому каждый берёт нового пользователя.
   async function createUser() {
     const res = await http()
       .post('/auth/register')
       .send({
-        email: `e2e-${randomUUID()}@example.com`,
+        email: uniqueEmail(),
         password: 'Str0ng-Passw0rd!',
       })
       .expect(201);
