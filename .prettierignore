@@ -8,3 +8,7 @@ next-env.d.ts
 package-lock.json
 AGENTS.md
 apps/backend/src/generated
+# Сторонние скиллы: версии и хеши зафиксированы в skills-lock.json
+.agents
+.playwright-mcp
+.claude
