@@ -1,6 +1,6 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { BACKEND_URL, saveToken } from '@/lib/session';
 
 export interface RegisterState {
   /** Email созданного аккаунта: признак успешной регистрации. */
@@ -8,11 +8,6 @@ export interface RegisterState {
   fieldErrors?: { email?: string; password?: string };
   formError?: string;
 }
-
-const BACKEND_URL = process.env.BACKEND_URL ?? 'http://localhost:3001';
-
-// Совпадает со сроком жизни JWT на backend (expiresIn: '1h').
-const TOKEN_MAX_AGE_SECONDS = 60 * 60;
 
 const UNAVAILABLE: RegisterState = {
   formError: 'Сервис временно недоступен. Попробуйте ещё раз.',
@@ -56,14 +51,7 @@ export async function register(
     return UNAVAILABLE;
   }
 
-  // httpOnly: токен недоступен скриптам на странице.
-  (await cookies()).set('access_token', body.accessToken, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: TOKEN_MAX_AGE_SECONDS,
-  });
+  await saveToken(body.accessToken);
 
   return { registeredEmail: email };
 }

@@ -13,6 +13,7 @@ import {
   TextField,
 } from '@heroui/react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   startTransition,
   useActionState,
@@ -44,6 +45,12 @@ function validatePassword(value: string) {
 }
 
 export function RegisterForm() {
+  // Next.js не размонтирует скрытые страницы: новый переход начинает с чистой формы.
+  const { bfcacheId } = useRouter();
+  return <RegisterFields key={bfcacheId} />;
+}
+
+function RegisterFields() {
   const [state, formAction, isPending] = useActionState(
     register,
     INITIAL_STATE,
@@ -227,6 +234,16 @@ export function RegisterForm() {
           {isPending ? 'Создаём…' : 'Зарегистрироваться'}
         </Button>
       </Form>
+
+      <p className="text-center text-muted">
+        Уже есть аккаунт?{' '}
+        <Link
+          href="/login"
+          className="font-medium text-foreground underline underline-offset-4"
+        >
+          Войти
+        </Link>
+      </p>
     </div>
   );
 }
