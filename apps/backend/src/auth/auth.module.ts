@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { PasswordHasher } from '@nestjs/authentication';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
-import { PrismaModule } from '../prisma/prisma.module.js';
 import { AuthController } from './auth.controller.js';
 import { RegisterUserHandler } from './commands/register-user.handler.js';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
@@ -11,7 +10,6 @@ import { TokenService } from './token.service.js';
 
 @Module({
   imports: [
-    PrismaModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({

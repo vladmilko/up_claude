@@ -1,15 +1,15 @@
 import { ConflictException } from '@nestjs/common';
 import type { PasswordHasher } from '@nestjs/authentication';
-import { Prisma } from '../../generated/prisma/client.js';
-import type { PrismaService } from '../../prisma/prisma.service.js';
+import type { CommandBus } from '@nestjs/cqrs';
+import { CreateUserCommand } from '../../users/commands/create-user.command.js';
 import { RegisterUserCommand } from './register-user.command.js';
 import { RegisterUserHandler } from './register-user.handler.js';
 
 describe('RegisterUserHandler', () => {
-  const create = vi.fn();
+  const execute = vi.fn();
   const hash = vi.fn();
   const handler = new RegisterUserHandler(
-    { user: { create } } as unknown as PrismaService,
+    { execute } as unknown as CommandBus,
     { hash } as unknown as PasswordHasher,
   );
   const command = new RegisterUserCommand('user@example.com', 'password123');
@@ -19,37 +19,20 @@ describe('RegisterUserHandler', () => {
     hash.mockResolvedValue('hashed');
   });
 
-  it('сохраняет хеш вместо пароля и возвращает пользователя без хеша', async () => {
-    create.mockResolvedValue({
-      id: 'id-1',
-      email: command.email,
-      passwordHash: 'hashed',
-    });
+  it('отдаёт на создание хеш вместо пароля и возвращает пользователя', async () => {
+    const user = { id: 'id-1', email: command.email };
+    execute.mockResolvedValue(user);
 
-    await expect(handler.execute(command)).resolves.toEqual({
-      id: 'id-1',
-      email: command.email,
-    });
+    await expect(handler.execute(command)).resolves.toEqual(user);
     expect(hash).toHaveBeenCalledWith('password123');
-    expect(create).toHaveBeenCalledWith({
-      data: { email: command.email, passwordHash: 'hashed' },
-    });
-  });
-
-  it('превращает нарушение уникальности в ConflictException', async () => {
-    create.mockRejectedValue(
-      new Prisma.PrismaClientKnownRequestError('duplicate', {
-        code: 'P2002',
-        clientVersion: 'test',
-      }),
+    expect(execute).toHaveBeenCalledWith(
+      new CreateUserCommand(command.email, 'hashed'),
     );
-
-    await expect(handler.execute(command)).rejects.toThrow(ConflictException);
   });
 
-  it('не скрывает прочие ошибки базы', async () => {
-    const error = new Error('connection lost');
-    create.mockRejectedValue(error);
+  it('не скрывает ошибку создания пользователя', async () => {
+    const error = new ConflictException('Email already registered');
+    execute.mockRejectedValue(error);
 
     await expect(handler.execute(command)).rejects.toBe(error);
   });

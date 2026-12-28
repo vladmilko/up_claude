@@ -1,15 +1,16 @@
 import { UnauthorizedException } from '@nestjs/common';
 import type { PasswordHasher } from '@nestjs/authentication';
-import type { PrismaService } from '../../prisma/prisma.service.js';
+import type { QueryBus } from '@nestjs/cqrs';
+import { FindUserByEmailQuery } from '../../users/queries/find-user-by-email.query.js';
 import { VerifyCredentialsHandler } from './verify-credentials.handler.js';
 import { VerifyCredentialsQuery } from './verify-credentials.query.js';
 
 describe('VerifyCredentialsHandler', () => {
-  const findUnique = vi.fn();
+  const execute = vi.fn();
   const verify = vi.fn();
-  // Методов записи у мока нет: запрос не должен менять базу.
+  // CommandBus обработчик не получает: запрос не может ничего изменить.
   const handler = new VerifyCredentialsHandler(
-    { user: { findUnique } } as unknown as PrismaService,
+    { execute } as unknown as QueryBus,
     { verify } as unknown as PasswordHasher,
   );
   const query = new VerifyCredentialsQuery('user@example.com', 'password123');
@@ -20,25 +21,26 @@ describe('VerifyCredentialsHandler', () => {
   });
 
   it('возвращает пользователя без хеша', async () => {
-    findUnique.mockResolvedValue(user);
+    execute.mockResolvedValue(user);
     verify.mockResolvedValue(true);
 
     await expect(handler.execute(query)).resolves.toEqual({
       id: 'id-1',
       email: query.email,
     });
+    expect(execute).toHaveBeenCalledWith(new FindUserByEmailQuery(query.email));
     expect(verify).toHaveBeenCalledWith('password123', 'hashed');
   });
 
   it('отклоняет неверный пароль', async () => {
-    findUnique.mockResolvedValue(user);
+    execute.mockResolvedValue(user);
     verify.mockResolvedValue(false);
 
     await expect(handler.execute(query)).rejects.toThrow(UnauthorizedException);
   });
 
   it('для неизвестного email всё равно проверяет пароль и отклоняет', async () => {
-    findUnique.mockResolvedValue(null);
+    execute.mockResolvedValue(null);
     verify.mockResolvedValue(false);
 
     await expect(handler.execute(query)).rejects.toThrow(UnauthorizedException);
