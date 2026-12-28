@@ -41,7 +41,7 @@ export default defineConfig({
         'src/**/*.module.ts',
         'src/main.ts',
       ],
-      thresholds: { statements: 95, branches: 95, functions: 95, lines: 95 },
+      thresholds: { 100: true },
     },
   },
 });

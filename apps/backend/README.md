@@ -53,7 +53,7 @@ test/         e2e-тесты
 
 ```bash
 npm test                    # unit
-npm run test:cov -w backend # unit с порогом покрытия 95%
+npm run test:cov -w backend # unit с порогом покрытия 100%
 npm run test:e2e            # нужна запущенная база с миграциями
 npm run lint -w backend
 npm run typecheck -w backend
