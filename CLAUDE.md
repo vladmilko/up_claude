@@ -68,3 +68,17 @@ backend построен на `@nestjs/cqrs`. Контроллер не соде
 - `backend` — ESM: относительные импорты пишутся с расширением `.js`, вместо `__dirname` — `import.meta.dirname`, моки — `vi.fn()`.
 - Порт backend задаётся переменной `PORT` (по умолчанию 3001).
 - Перед работой с кодом приложения читать его инструкции: `apps/ui/AGENTS.md`, `apps/backend/AGENTS.md`. API Next.js и NestJS в этих версиях могут отличаться от привычных.
+
+## Agent skills
+
+### Issue tracker
+
+Задачи и спеки ведутся в GitHub Issues репозитория `vladmilko/up_claude`, работа через `gh`. См. `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Метки по умолчанию: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. См. `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Один контекст: `GLOSSARY.md` и `docs/adr/` в корне репозитория. См. `docs/agents/domain.md`.
