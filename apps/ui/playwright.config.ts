@@ -9,6 +9,8 @@ process.env.E2E_EMAIL_PREFIX ??= `e2e-${randomUUID()}-`;
 // чтобы не пересекаться с `npm run dev`.
 export default defineConfig({
   testDir: './e2e',
+  // Забытый test.only не должен пройти в CI незамеченным.
+  forbidOnly: !!process.env.CI,
   reporter: [['list'], ['./e2e/cleanup-reporter.ts']],
   use: { baseURL: UI_URL, trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
