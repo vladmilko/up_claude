@@ -7,7 +7,7 @@
 - Своей базы и API у `ui` нет: все данные приходят из `backend`, адрес — `BACKEND_URL`.
 - К `backend` обращается только серверный код: Server Actions и серверные компоненты.
 - JWT лежит в `httpOnly` cookie, работа с ним — в `src/lib/session.ts`. Подпись `ui` не проверяет, это делает `backend`: на ответ `401` нужно уводить на `/login`.
-- `src/proxy.ts` проверяет только наличие cookie и только на `/`. Новую закрытую страницу нужно добавить в его `matcher`.
+- `src/proxy.ts` проверяет только наличие cookie и только на `/` и `/meetings/*`. Новую закрытую страницу нужно добавить в его `matcher`.
 
 ## Next.js
 
@@ -25,7 +25,7 @@
 
 ## Проверки
 
-Из корня: `npm run lint -w ui`, `npm run typecheck -w ui`, `npm run format:check`. Тесты: `npm run test:cov -w ui` (Vitest и React Testing Library, порог покрытия 100%). Они лежат рядом с кодом как `*.spec.ts(x)`. Async серверные компоненты Vitest не рендерит: их вызывают как функцию (пример — `src/app/page.spec.tsx`).
+Из корня: `npm run lint -w ui`, `npm run typecheck -w ui`, `npm run format:check`. Тесты: `npm run test:cov -w ui` (Vitest и React Testing Library, порог покрытия 100%). Они лежат рядом с кодом как `*.spec.ts(x)`. Async серверные компоненты Vitest не рендерит: их вызывают как функцию (пример — `src/app/page.spec.tsx`). Браузерные e2e — Playwright в `e2e/` (`npm run test:e2e:browser`); скрытые через `<Activity>` страницы остаются в DOM, поэтому искать элементы по роли, а не по тексту на всей странице.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

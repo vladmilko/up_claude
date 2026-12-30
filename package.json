@@ -21,6 +21,7 @@
     "test": "npm run test --workspaces --if-present",
     "test:cov": "npm run test:cov --workspaces --if-present",
     "test:e2e": "npm run test:e2e --workspaces --if-present",
+    "test:e2e:browser": "npm run build && npm run test:e2e:browser -w ui",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "prepare": "husky"

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchMeetings } from './meetings';
+import { fetchMeeting, fetchMeetings } from './meetings';
 
 const meeting = (id: string, startsAt: string, endsAt: string) => ({
   id,
@@ -60,5 +60,62 @@ describe('fetchMeetings', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')));
 
     await expect(fetchMeetings('abc')).resolves.toBe('unavailable');
+  });
+});
+
+describe('fetchMeeting', () => {
+  const planning = meeting('1', '2026-06-10T11:00Z', '2026-06-10T12:00Z');
+
+  it('returns the meeting by id', async () => {
+    respond(Response.json(planning));
+
+    await expect(fetchMeeting('abc', '1')).resolves.toEqual(planning);
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:3001/meetings/1',
+      expect.objectContaining({
+        headers: { authorization: 'Bearer abc' },
+        cache: 'no-store',
+      }),
+    );
+  });
+
+  it('keeps the id within its path segment', async () => {
+    respond(Response.json(planning));
+
+    await fetchMeeting('abc', '../auth');
+
+    expect(fetch).toHaveBeenCalledWith(
+      'http://localhost:3001/meetings/..%2Fauth',
+      expect.anything(),
+    );
+  });
+
+  // 400 backend отвечает на id, который не UUID: такой встречи тоже нет.
+  it.each([
+    [400, 'not-found'],
+    [401, 'unauthorized'],
+    [404, 'not-found'],
+    [500, 'unavailable'],
+  ])('maps status %i to %s', async (status, expected) => {
+    respond(new Response(null, { status }));
+
+    await expect(fetchMeeting('abc', '1')).resolves.toBe(expected);
+  });
+
+  it('reports an unreachable backend', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')));
+
+    await expect(fetchMeeting('abc', '1')).resolves.toBe('unavailable');
+  });
+});
+
+describe('a broken response body', () => {
+  it.each([
+    ['fetchMeetings', () => fetchMeetings('abc')],
+    ['fetchMeeting', () => fetchMeeting('abc', '1')],
+  ])('%s reports the backend as unavailable', async (_name, load) => {
+    respond(new Response('<html>'));
+
+    await expect(load()).resolves.toBe('unavailable');
   });
 });
