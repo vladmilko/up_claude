@@ -1,8 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
-
-const subscribe = () => () => {};
+import { useIsClient } from '@/lib/use-is-client';
 
 const format = new Intl.DateTimeFormat('ru-RU', {
   day: 'numeric',
@@ -20,11 +18,7 @@ export function MeetingTime({
   startsAt: string;
   endsAt: string;
 }) {
-  const isClient = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
+  const isClient = useIsClient();
 
   return (
     <p className="min-h-5 text-sm tabular-nums">

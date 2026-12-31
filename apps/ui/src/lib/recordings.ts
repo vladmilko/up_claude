@@ -8,8 +8,14 @@ export interface Recording {
   uploadedAt: string;
 }
 
+/** Запись с временными ссылками прямо в хранилище. */
+export interface PlayableRecording extends Recording {
+  playbackUrl: string;
+  downloadUrl: string;
+}
+
 export interface RecordingState {
-  recording: Recording | null;
+  recording: PlayableRecording | null;
   maxSizeBytes: number;
 }
 

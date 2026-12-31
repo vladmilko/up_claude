@@ -6,8 +6,14 @@ export interface Recording {
   uploadedAt: Date;
 }
 
+/** Временные подписанные ссылки на объект записи в хранилище. */
+export interface RecordingLinks {
+  playbackUrl: string;
+  downloadUrl: string;
+}
+
 export interface RecordingState {
-  recording: Recording | null;
+  recording: (Recording & RecordingLinks) | null;
   /** Предельный размер записи: `ui` отклоняет больший файл до передачи. */
   maxSizeBytes: number;
 }

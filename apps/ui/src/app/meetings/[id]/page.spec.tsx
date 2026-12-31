@@ -132,6 +132,8 @@ describe('MeetingPage', () => {
         contentType: 'audio/mpeg',
         size: 5,
         uploadedAt: '2026-06-10T12:00:00.000Z',
+        playbackUrl: 'http://storage.test/play',
+        downloadUrl: 'http://storage.test/download',
       },
       maxSizeBytes: 100,
     });

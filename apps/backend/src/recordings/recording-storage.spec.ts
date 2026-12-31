@@ -47,6 +47,25 @@ describe('RecordingStorage', () => {
     expect(url.search).not.toContain('checksum');
   });
 
+  it('подписывает ссылку на проигрывание на 4 часа', async () => {
+    const url = new URL(await storage.createPlaybackUrl('meeting/file'));
+
+    expect(url.pathname).toBe('/recordings/meeting/file');
+    expect(url.searchParams.get('X-Amz-Expires')).toBe('14400');
+    expect(url.searchParams.has('response-content-disposition')).toBe(false);
+  });
+
+  it('подписывает ссылку на скачивание под исходным именем', async () => {
+    const url = new URL(
+      await storage.createDownloadUrl('meeting/file', "Я (1)'*.mp3"),
+    );
+
+    expect(url.searchParams.get('X-Amz-Expires')).toBe('14400');
+    expect(url.searchParams.get('response-content-disposition')).toBe(
+      "attachment; filename*=UTF-8''%D0%AF%20%281%29%27%2A.mp3",
+    );
+  });
+
   it('возвращает размер объекта', async () => {
     send.mockResolvedValue({ ContentLength: 5 });
 

@@ -106,9 +106,47 @@ describe('Recordings (e2e)', () => {
     expect(confirmed.body).toEqual(recording);
     const res = await user.get(meetingId).expect(200);
     expect(res.body).toEqual({
-      recording: confirmed.body,
+      recording: {
+        ...recording,
+        uploadedAt: confirmed.body.uploadedAt,
+        playbackUrl: expect.any(String),
+        downloadUrl: expect.any(String),
+      },
       maxSizeBytes: GIGABYTE,
     });
+  });
+
+  it('по ссылкам запись проигрывается с любого места и скачивается под исходным именем', async () => {
+    const user = await createUser();
+    const meetingId = await user.createMeeting();
+    // Кавычки, скобки и апостроф не должны ломать заголовок с именем.
+    const fileName = `Планёрка "итоги" (1)'.mp3`;
+    const started = await user.start(meetingId, file({ fileName })).expect(201);
+    await transfer(started.body.uploadUrl, '12345');
+    await user.confirm(meetingId, started.body.uploadId).expect(200);
+
+    const { recording } = (await user.get(meetingId).expect(200)).body;
+
+    for (const url of [recording.playbackUrl, recording.downloadUrl]) {
+      expect(new URL(url).searchParams.get('X-Amz-Expires')).toBe('14400');
+    }
+    const played = await fetch(recording.playbackUrl);
+    expect(played.status).toBe(200);
+    expect(played.headers.get('content-type')).toBe('audio/mpeg');
+    expect(played.headers.get('content-disposition')).toBeNull();
+    expect(await played.text()).toBe('12345');
+    // Перемотка: плеер запрашивает файл кусками.
+    const part = await fetch(recording.playbackUrl, {
+      headers: { range: 'bytes=2-3' },
+    });
+    expect(part.status).toBe(206);
+    expect(await part.text()).toBe('34');
+
+    const downloaded = await fetch(recording.downloadUrl);
+    const disposition = downloaded.headers.get('content-disposition')!;
+    expect(disposition).toMatch(/^attachment; filename\*=UTF-8''[\w%.!~-]+$/);
+    expect(decodeURIComponent(disposition.split("''")[1])).toBe(fileName);
+    expect(await downloaded.text()).toBe('12345');
   });
 
   it('не показывает незавершённую загрузку', async () => {
