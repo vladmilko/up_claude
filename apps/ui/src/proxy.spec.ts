@@ -9,8 +9,8 @@ const request = (cookie?: string) =>
   });
 
 describe('proxy', () => {
-  it('guards only the home page', () => {
-    expect(config.matcher).toBe('/');
+  it('guards the home and meeting pages', () => {
+    expect(config.matcher).toEqual(['/', '/meetings/:path*']);
   });
 
   it('lets a request with the session cookie through', () => {

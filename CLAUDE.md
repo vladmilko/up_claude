@@ -27,6 +27,7 @@ npm run typecheck
 npm test               # unit-тесты ui и backend
 npm run test:cov       # unit-тесты с проверкой покрытия 100%
 npm run test:e2e
+npm run test:e2e:browser  # сборка и браузерные e2e (Playwright), см. apps/ui/README.md
 npm run format         # Prettier по всему репозиторию
 npm run format:check
 ```
@@ -36,7 +37,11 @@ npm run format:check
 
 ## Git-хуки
 
-Husky: `.husky/pre-commit` перед каждым коммитом запускает lint-staged (линтер только по staged-файлам, конфиги `apps/*/.lintstagedrc.*`; при staged `.ts`/`.tsx` в `src` или `test` приложения — ещё и его unit-тесты с покрытием 100%), `npm test` и `npm run test:e2e`. Хуки подключаются сами при `npm install` (скрипт `prepare`). `.husky/pre-push` перед push проверяет весь репозиторий: `format:check`, `lint`, `typecheck`, `test:cov` и `build`. Для коммита нужна запущенная база с применёнными миграциями (`docker compose up -d`): на ней идут e2e.
+Husky: `.husky/pre-commit` перед каждым коммитом запускает lint-staged (линтер только по staged-файлам, конфиги `apps/*/.lintstagedrc.*`; при staged `.ts`/`.tsx` в `src` или `test` приложения — ещё и его unit-тесты с покрытием 100%), `npm test` и `npm run test:e2e`. Хуки подключаются сами при `npm install` (скрипт `prepare`). `.husky/pre-push` перед push проверяет весь репозиторий: `lint` и `typecheck`. Остальное проверяет CI. Для коммита нужна запущенная база с применёнными миграциями (`docker compose up -d`): на ней идут e2e.
+
+## CI
+
+`.github/workflows/ci.yml` на каждый pull request прогоняет `format:check`, `lint`, `typecheck`, `test:cov`, `test:e2e` и `test:e2e:browser` (вместе со сборкой) на своей базе PostgreSQL. Браузерные e2e локально хуками не запускаются. В `main` можно слить только PR с успешной проверкой `checks` (это действует и на администраторов), прямой push в `main` отклоняется.
 
 ## Линтинг и форматирование
 

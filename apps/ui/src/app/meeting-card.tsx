@@ -1,4 +1,5 @@
 import { Card, Chip } from '@heroui/react';
+import Link from 'next/link';
 import type { Meeting } from '@/lib/meetings';
 import { MeetingTime } from './meeting-time';
 
@@ -10,11 +11,17 @@ export function MeetingCard({
   isOngoing?: boolean;
 }) {
   return (
-    <Card>
+    // Ссылка растянута на всю карточку, а называется только заголовком.
+    <Card className="relative transition-colors hover:bg-surface-hover">
       <Card.Header className="gap-2">
         <div className="flex items-start justify-between gap-3">
           <Card.Title className="min-w-0 text-base wrap-anywhere">
-            {meeting.title}
+            <Link
+              href={`/meetings/${meeting.id}`}
+              className="outline-none after:absolute after:inset-0 after:rounded-[inherit] focus-visible:after:ring-2 focus-visible:after:ring-focus"
+            >
+              {meeting.title}
+            </Link>
           </Card.Title>
           {isOngoing ? (
             <Chip color="success" variant="soft" className="shrink-0">

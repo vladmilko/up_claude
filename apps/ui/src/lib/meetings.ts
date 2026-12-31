@@ -18,18 +18,49 @@ export interface MeetingGroups {
 
 const RECENT_LIMIT = 3;
 
-export async function fetchMeetings(
+/** `null` — backend недоступен. */
+async function requestBackend(
+  path: string,
   token: string,
-): Promise<MeetingGroups | 'unauthorized' | 'unavailable'> {
-  let meetings: Meeting[];
+): Promise<Response | null> {
   try {
-    const response = await fetch(`${BACKEND_URL}/meetings`, {
+    return await fetch(`${BACKEND_URL}${path}`, {
       headers: { authorization: `Bearer ${token}` },
       cache: 'no-store',
       signal: AbortSignal.timeout(10_000),
     });
-    if (response.status === 401) return 'unauthorized';
-    if (!response.ok) return 'unavailable';
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchMeeting(
+  token: string,
+  id: string,
+): Promise<Meeting | 'unauthorized' | 'not-found' | 'unavailable'> {
+  const response = await requestBackend(
+    `/meetings/${encodeURIComponent(id)}`,
+    token,
+  );
+  if (response?.status === 401) return 'unauthorized';
+  // 400 — id не UUID: такой встречи тоже нет.
+  if (response?.status === 400 || response?.status === 404) return 'not-found';
+  if (!response?.ok) return 'unavailable';
+  try {
+    return (await response.json()) as Meeting;
+  } catch {
+    return 'unavailable';
+  }
+}
+
+export async function fetchMeetings(
+  token: string,
+): Promise<MeetingGroups | 'unauthorized' | 'unavailable'> {
+  const response = await requestBackend('/meetings', token);
+  if (response?.status === 401) return 'unauthorized';
+  if (!response?.ok) return 'unavailable';
+  let meetings: Meeting[];
+  try {
     meetings = (await response.json()) as Meeting[];
   } catch {
     return 'unavailable';

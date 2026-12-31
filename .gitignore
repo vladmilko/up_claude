@@ -20,3 +20,6 @@ apps/backend/src/generated/
 
 # Артефакты Playwright MCP (снимки, скриншоты, логи)
 .playwright-mcp/
+
+# Результаты браузерных e2e
+test-results/

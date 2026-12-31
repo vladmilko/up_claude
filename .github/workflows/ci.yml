@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+# Новый push в PR отменяет проверку предыдущего.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: up_claude
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d up_claude"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    # Значения только для CI: база живёт, пока идёт job.
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5433/up_claude?schema=public
+      JWT_SECRET: ci-only-secret
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Unit-тесты с покрытием
+        run: npm run test:cov
+      - run: npm run db:deploy -w backend
+      - name: e2e backend
+        run: npm run test:e2e
+      - run: npx playwright install --with-deps chromium
+      - name: Сборка и браузерные e2e
+        run: npm run test:e2e:browser
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-traces
+          path: apps/ui/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

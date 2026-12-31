@@ -17,4 +17,11 @@ describe('MeetingCard', () => {
     expect(screen.getByText('Обсуждаем план')).toBeTruthy();
     expect(screen.queryByText('Идёт сейчас')).toBeNull();
   });
+
+  it('links to the meeting page', () => {
+    render(<MeetingCard meeting={meeting} />);
+
+    const link = screen.getByRole('link', { name: 'Планёрка' });
+    expect(link.getAttribute('href')).toBe('/meetings/1');
+  });
 });
