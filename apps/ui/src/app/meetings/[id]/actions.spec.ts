@@ -89,15 +89,20 @@ describe('confirmUpload', () => {
     );
   });
 
-  it.each([
-    [404, /ещё раз/],
-    [409, /ещё раз/],
-    [500, /временно недоступен/],
-  ])('explains status %i', async (code, message) => {
+  it.each([404, 409])('gives up the attempt on status %i', async (code) => {
     respond(status(code));
 
     await expect(confirmUpload('1', 'u')).resolves.toEqual({
-      error: expect.stringMatching(message),
+      error: expect.stringMatching(/ещё раз/),
+    });
+  });
+
+  it('keeps the attempt when the backend is unavailable', async () => {
+    respond(status(500));
+
+    await expect(confirmUpload('1', 'u')).resolves.toEqual({
+      error: expect.stringMatching(/временно недоступен/),
+      transient: true,
     });
   });
 
