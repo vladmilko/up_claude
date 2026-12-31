@@ -41,24 +41,53 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          # HEAD — merge-коммит PR, HEAD^1 — текущая база: для diff нужны оба.
+          fetch-depth: 2
+      # Не paths-ignore в on: тогда обязательная проверка checks осталась бы в Pending.
+      # Всё, чего нет в списке исключений, считается кодом. Ошибка diff — тоже.
+      - name: Затронут ли код
+        id: changes
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- . \
+            ':(exclude)*.md' \
+            ':(exclude)docs' \
+            ':(exclude).claude' \
+            ':(exclude).agents' \
+            ':(exclude).mcp.json' \
+            ':(exclude)skills-lock.json'
+          then
+            echo "code=false" >> "$GITHUB_OUTPUT"
+            echo "Код не затронут: тесты и сборка пропущены." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
       - run: npm run format:check
-      - run: npm run lint
-      - run: npm run typecheck
-      - name: Unit-тесты с покрытием
+      - if: steps.changes.outputs.code == 'true'
+        run: npm run lint
+      - if: steps.changes.outputs.code == 'true'
+        run: npm run typecheck
+      - if: steps.changes.outputs.code == 'true'
+        name: Unit-тесты с покрытием
         run: npm run test:cov
-      - run: npm run db:deploy -w backend
+      - if: steps.changes.outputs.code == 'true'
+        run: npm run db:deploy -w backend
       # Не в services: там нельзя передать контейнеру команду.
-      - name: Хранилище записей
+      - if: steps.changes.outputs.code == 'true'
+        name: Хранилище записей
         run: docker compose up -d --wait storage
-      - name: e2e backend
+      - if: steps.changes.outputs.code == 'true'
+        name: e2e backend
         run: npm run test:e2e
-      - run: npx playwright install --with-deps chromium
-      - name: Сборка и браузерные e2e
+      - if: steps.changes.outputs.code == 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.changes.outputs.code == 'true'
+        name: Сборка и браузерные e2e
         run: npm run test:e2e:browser
       - uses: actions/upload-artifact@v7
         if: failure()

@@ -41,7 +41,7 @@ Husky: `.husky/pre-commit` перед каждым коммитом запуск
 
 ## CI
 
-`.github/workflows/ci.yml` на каждый pull request прогоняет `format:check`, `lint`, `typecheck`, `test:cov`, `test:e2e` и `test:e2e:browser` (вместе со сборкой) на своих базе PostgreSQL и хранилище. Браузерные e2e локально хуками не запускаются. В `main` можно слить только PR с успешной проверкой `checks` (это действует и на администраторов), прямой push в `main` отклоняется.
+`.github/workflows/ci.yml` на каждый pull request прогоняет `format:check`, `lint`, `typecheck`, `test:cov`, `test:e2e` и `test:e2e:browser` (вместе со сборкой) на своих базе PostgreSQL и хранилище. Если PR меняет только `*.md`, `docs/`, `.claude/`, `.agents/`, `.mcp.json` и `skills-lock.json`, выполняется один `format:check`, остальные шаги пропускаются (список исключений — в `ci.yml`). Браузерные e2e локально хуками не запускаются. В `main` можно слить только PR с успешной проверкой `checks` (это действует и на администраторов), прямой push в `main` отклоняется.
 
 ## Линтинг и форматирование
 
