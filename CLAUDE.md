@@ -37,11 +37,11 @@ npm run format:check
 
 ## Git-хуки
 
-Husky: `.husky/pre-commit` перед каждым коммитом запускает lint-staged (линтер только по staged-файлам, конфиги `apps/*/.lintstagedrc.*`; при staged `.ts`/`.tsx` в `src` или `test` приложения — ещё и его unit-тесты с покрытием 100%), `npm test` и `npm run test:e2e`. Хуки подключаются сами при `npm install` (скрипт `prepare`). `.husky/pre-push` перед push проверяет весь репозиторий: `lint` и `typecheck`. Остальное проверяет CI. Для коммита нужна запущенная база с применёнными миграциями (`docker compose up -d`): на ней идут e2e.
+Husky: `.husky/pre-commit` перед каждым коммитом запускает lint-staged (линтер только по staged-файлам, конфиги `apps/*/.lintstagedrc.*`; при staged `.ts`/`.tsx` в `src` или `test` приложения — ещё и его unit-тесты с покрытием 100%), `npm test` и `npm run test:e2e`. Хуки подключаются сами при `npm install` (скрипт `prepare`). `.husky/pre-push` перед push проверяет весь репозиторий: `lint` и `typecheck`. Остальное проверяет CI. Для коммита нужны запущенные база с применёнными миграциями и хранилище (`docker compose up -d`): на них идут e2e.
 
 ## CI
 
-`.github/workflows/ci.yml` на каждый pull request прогоняет `format:check`, `lint`, `typecheck`, `test:cov`, `test:e2e` и `test:e2e:browser` (вместе со сборкой) на своей базе PostgreSQL. Браузерные e2e локально хуками не запускаются. В `main` можно слить только PR с успешной проверкой `checks` (это действует и на администраторов), прямой push в `main` отклоняется.
+`.github/workflows/ci.yml` на каждый pull request прогоняет `format:check`, `lint`, `typecheck`, `test:cov`, `test:e2e` и `test:e2e:browser` (вместе со сборкой) на своих базе PostgreSQL и хранилище. Браузерные e2e локально хуками не запускаются. В `main` можно слить только PR с успешной проверкой `checks` (это действует и на администраторов), прямой push в `main` отклоняется.
 
 ## Линтинг и форматирование
 
@@ -60,13 +60,17 @@ npm run db:migrate -w backend                    # новая миграция �
 npm run db:generate -w backend                   # перегенерировать клиент после правки схемы
 ```
 
-e2e-тесты backend требуют запущенной базы.
+e2e-тесты backend требуют запущенных базы и хранилища.
+
+## Хранилище записей
+
+SeaweedFS из `compose.yaml` (S3 API на порту 8333), бакет `recordings` создаётся при запуске. Браузер передаёт файлы прямо в хранилище по подписанным ссылкам (`docs/adr/0001-direct-recording-transfer.md`), поэтому `S3_ENDPOINT` должен быть доступен из браузера, а адрес `ui` — входить в CORS (`STORAGE_ALLOWED_ORIGINS` для `docker compose`, по умолчанию `localhost:3000` и `localhost:3100`). Переменные — в `apps/backend/.env.example`.
 
 ## CQRS
 
 backend построен на `@nestjs/cqrs`. Контроллер не содержит бизнес-логики и обращается к `CommandBus` (изменение состояния) или `QueryBus` (только чтение). Команды и запросы лежат в `commands/` и `queries/` модуля рядом с обработчиками и их unit-тестами.
 
-Модули: `auth` (пароли, проверки, токены), `users` (создание и поиск пользователей), `meetings`, `prisma`. `auth` обращается к `users` только через `CommandBus` и `QueryBus`.
+Модули: `auth` (пароли, проверки, токены), `users` (создание и поиск пользователей), `meetings`, `recordings` (записи встреч, владение проверяет запросом `GetMeetingQuery`), `prisma`. `auth` обращается к `users` только через `CommandBus` и `QueryBus`.
 
 ## Особенности
 

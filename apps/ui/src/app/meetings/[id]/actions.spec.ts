@@ -1,0 +1,111 @@
+// @vitest-environment node
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readToken } from '@/lib/session';
+import { confirmUpload, startUpload } from './actions';
+
+vi.mock('@/lib/session', () => ({
+  BACKEND_URL: 'http://backend',
+  readToken: vi.fn(),
+}));
+
+const file = { fileName: 'a.mp3', contentType: 'audio/mpeg', size: 5 };
+const upload = { uploadId: 'u1', uploadUrl: 'http://storage/a' };
+
+const respond = (response: Response) =>
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
+const status = (code: number) => new Response(null, { status: code });
+
+beforeEach(() => {
+  vi.mocked(readToken).mockResolvedValue('abc');
+});
+
+describe('startUpload', () => {
+  it('asks the backend for an upload link', async () => {
+    respond(Response.json(upload, { status: 201 }));
+
+    await expect(startUpload('m/1', file)).resolves.toEqual(upload);
+    expect(fetch).toHaveBeenCalledWith(
+      'http://backend/meetings/m%2F1/recording/uploads',
+      expect.objectContaining({
+        method: 'POST',
+        headers: {
+          authorization: 'Bearer abc',
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify(file),
+      }),
+    );
+  });
+
+  it.each([
+    [400, /формат и размер/],
+    [409, /уже есть запись/],
+    [404, /не найдена/],
+    [500, /временно недоступен/],
+  ])('explains status %i', async (code, message) => {
+    respond(status(code));
+
+    await expect(startUpload('1', file)).resolves.toEqual({
+      error: expect.stringMatching(message),
+    });
+  });
+
+  it('reports a rejected or missing token', async () => {
+    respond(status(401));
+    await expect(startUpload('1', file)).resolves.toEqual({
+      unauthorized: true,
+    });
+
+    vi.mocked(readToken).mockResolvedValue(undefined);
+    respond(status(200));
+    await expect(startUpload('1', file)).resolves.toEqual({
+      unauthorized: true,
+    });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['is unreachable', () => Promise.reject(new Error('down'))],
+    ['answers nonsense', () => Promise.resolve(new Response('<html>'))],
+  ])('reports a backend that %s', async (_name, answer) => {
+    vi.stubGlobal('fetch', vi.fn(answer));
+
+    await expect(startUpload('1', file)).resolves.toEqual({
+      error: expect.stringMatching(/временно недоступен/),
+    });
+  });
+});
+
+describe('confirmUpload', () => {
+  it('confirms the attempt', async () => {
+    respond(status(200));
+
+    await expect(confirmUpload('1', '../u')).resolves.toEqual({
+      uploaded: true,
+    });
+    expect(fetch).toHaveBeenCalledWith(
+      'http://backend/meetings/1/recording/uploads/..%2Fu/confirm',
+      expect.objectContaining({ method: 'POST' }),
+    );
+  });
+
+  it.each([
+    [404, /ещё раз/],
+    [409, /ещё раз/],
+    [500, /временно недоступен/],
+  ])('explains status %i', async (code, message) => {
+    respond(status(code));
+
+    await expect(confirmUpload('1', 'u')).resolves.toEqual({
+      error: expect.stringMatching(message),
+    });
+  });
+
+  it('reports a rejected token', async () => {
+    respond(status(401));
+
+    await expect(confirmUpload('1', 'u')).resolves.toEqual({
+      unauthorized: true,
+    });
+  });
+});

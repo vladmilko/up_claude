@@ -1,0 +1,81 @@
+import {
+  DeleteObjectCommand,
+  HeadObjectCommand,
+  NotFound,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { Injectable, type OnModuleDestroy } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
+// Проверяется в начале передачи: долгой загрузке срок не мешает.
+const UPLOAD_URL_TTL_SECONDS = 60 * 60;
+
+/** Объекты записей в S3-совместимом хранилище. */
+@Injectable()
+export class RecordingStorage implements OnModuleDestroy {
+  private readonly client: S3Client;
+  private readonly bucket: string;
+
+  constructor(config: ConfigService) {
+    this.bucket = config.get<string>('S3_BUCKET') || 'recordings';
+    this.client = new S3Client({
+      // Этот же адрес попадает в подписанные ссылки для браузера.
+      endpoint: config.getOrThrow<string>('S3_ENDPOINT'),
+      region: config.get<string>('S3_REGION') || 'us-east-1',
+      forcePathStyle: true,
+      // Иначе в ссылку попадает контрольная сумма пустого тела.
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      credentials: {
+        accessKeyId: config.getOrThrow<string>('S3_ACCESS_KEY_ID'),
+        secretAccessKey: config.getOrThrow<string>('S3_SECRET_ACCESS_KEY'),
+      },
+    });
+  }
+
+  /** Ссылка на PUT файла ровно этих типа и размера: иначе подпись не сойдётся. */
+  createUploadUrl(
+    key: string,
+    contentType: string,
+    size: number,
+  ): Promise<string> {
+    return getSignedUrl(
+      this.client,
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        ContentType: contentType,
+        ContentLength: size,
+      }),
+      {
+        expiresIn: UPLOAD_URL_TTL_SECONDS,
+        signableHeaders: new Set(['content-type', 'content-length']),
+      },
+    );
+  }
+
+  /** `null` — объекта нет. */
+  async findSize(key: string): Promise<number | null> {
+    try {
+      const head = await this.client.send(
+        new HeadObjectCommand({ Bucket: this.bucket, Key: key }),
+      );
+      return head.ContentLength ?? null;
+    } catch (error) {
+      if (error instanceof NotFound) return null;
+      throw error;
+    }
+  }
+
+  /** Отсутствие объекта ошибкой не считается. */
+  async delete(key: string): Promise<void> {
+    await this.client.send(
+      new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
+    );
+  }
+
+  onModuleDestroy() {
+    this.client.destroy();
+  }
+}
