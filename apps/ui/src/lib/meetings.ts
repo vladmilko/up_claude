@@ -1,5 +1,5 @@
 import 'server-only';
-import { BACKEND_URL } from './session';
+import { requestBackend } from './backend';
 
 export interface Meeting {
   id: string;
@@ -17,22 +17,6 @@ export interface MeetingGroups {
 }
 
 const RECENT_LIMIT = 3;
-
-/** `null` — backend недоступен. */
-async function requestBackend(
-  path: string,
-  token: string,
-): Promise<Response | null> {
-  try {
-    return await fetch(`${BACKEND_URL}${path}`, {
-      headers: { authorization: `Bearer ${token}` },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(10_000),
-    });
-  } catch {
-    return null;
-  }
-}
 
 export async function fetchMeeting(
   token: string,

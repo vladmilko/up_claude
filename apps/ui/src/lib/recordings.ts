@@ -1,0 +1,31 @@
+import 'server-only';
+import { requestBackend } from './backend';
+
+export interface Recording {
+  fileName: string;
+  contentType: string;
+  size: number;
+  uploadedAt: string;
+}
+
+export interface RecordingState {
+  recording: Recording | null;
+  maxSizeBytes: number;
+}
+
+export async function fetchRecording(
+  token: string,
+  meetingId: string,
+): Promise<RecordingState | 'unauthorized' | 'unavailable'> {
+  const response = await requestBackend(
+    `/meetings/${encodeURIComponent(meetingId)}/recording`,
+    token,
+  );
+  if (response?.status === 401) return 'unauthorized';
+  if (!response?.ok) return 'unavailable';
+  try {
+    return (await response.json()) as RecordingState;
+  } catch {
+    return 'unavailable';
+  }
+}

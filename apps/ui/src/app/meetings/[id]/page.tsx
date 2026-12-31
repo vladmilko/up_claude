@@ -3,10 +3,12 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { fetchMeeting } from '@/lib/meetings';
+import { fetchRecording } from '@/lib/recordings';
 import { readToken } from '@/lib/session';
 import { MeetingTime } from '../../meeting-time';
 import { RetryButton } from '../../retry-button';
 import { MeetingShell, SHELL_CLASS } from './meeting-shell';
+import { RecordingSection } from './recording-section';
 
 export const metadata: Metadata = {
   title: 'Встреча',
@@ -27,8 +29,13 @@ async function MeetingDetails({
   if (!token) redirect('/login');
 
   const { id } = await params;
-  const meeting = await fetchMeeting(token, id);
-  if (meeting === 'unauthorized') redirect('/login');
+  const [meeting, recording] = await Promise.all([
+    fetchMeeting(token, id),
+    fetchRecording(token, id),
+  ]);
+  if (meeting === 'unauthorized' || recording === 'unauthorized') {
+    redirect('/login');
+  }
   if (meeting === 'not-found') notFound();
 
   return (
@@ -41,17 +48,20 @@ async function MeetingDetails({
           <RetryButton />
         </div>
       ) : (
-        <article className="flex flex-col gap-4">
-          <h1 className="font-display text-3xl font-medium tracking-tight wrap-anywhere sm:text-4xl">
-            {meeting.title}
-          </h1>
-          <MeetingTime startsAt={meeting.startsAt} endsAt={meeting.endsAt} />
-          {meeting.description ? (
-            <p className="wrap-anywhere whitespace-pre-wrap">
-              {meeting.description}
-            </p>
-          ) : null}
-        </article>
+        <>
+          <article className="flex flex-col gap-4">
+            <h1 className="font-display text-3xl font-medium tracking-tight wrap-anywhere sm:text-4xl">
+              {meeting.title}
+            </h1>
+            <MeetingTime startsAt={meeting.startsAt} endsAt={meeting.endsAt} />
+            {meeting.description ? (
+              <p className="wrap-anywhere whitespace-pre-wrap">
+                {meeting.description}
+              </p>
+            ) : null}
+          </article>
+          <RecordingSection meetingId={id} state={recording} />
+        </>
       )}
     </MeetingShell>
   );
