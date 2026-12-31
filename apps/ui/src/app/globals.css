@@ -18,6 +18,9 @@
 }
 
 body {
+  /* Тот же цвет, что у холста браузера. Без явного фона axe считает его белым
+     и неверно меряет контраст в тёмной теме. */
+  background-color: Canvas;
   font-family: var(--font-sans), sans-serif;
 }
 
@@ -28,6 +31,12 @@ body {
 
 [data-theme='dark'] {
   --danger: oklch(0.67 0.19 25);
+  /* У кнопок secondary в тёмной теме HeroUI контраст чуть ниже 4.5:1 */
+  --accent-soft-foreground: color-mix(
+    in oklab,
+    var(--accent) 70%,
+    var(--foreground) 30%
+  );
 }
 
 /* Тёмная панель одинакова в обеих темах */
