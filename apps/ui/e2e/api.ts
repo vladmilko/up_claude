@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, type APIRequestContext } from '@playwright/test';
-import { API_URL } from './urls';
+import { API_URL } from './urls.ts';
 
 const PASSWORD = 'Str0ng-Passw0rd!';
 

@@ -24,7 +24,14 @@
     "test:e2e:browser": "npm run build && npm run test:e2e:browser -w ui",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "check-env": "node apps/backend/scripts/check-env.mjs",
+    "predev": "npm run check-env",
+    "pretest:e2e": "npm run check-env",
+    "pretest:e2e:browser": "npm run check-env",
+    "preview:ui": "node apps/ui/e2e/preview.ts",
+    "prepreview:ui": "npm run check-env && npm run build",
+    "predev:backend": "npm run check-env"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",

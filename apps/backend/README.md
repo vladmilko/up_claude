@@ -14,6 +14,8 @@ npm run db:deploy -w backend
 npm run dev:backend
 ```
 
+`npm run check-env` называет переменные, которых не хватает в `.env`; `npm run dev`, `npm run dev:backend` и e2e из корня запускают эту проверку сами.
+
 | Переменная                 | Назначение                                        |
 | -------------------------- | ------------------------------------------------- |
 | `DATABASE_URL`             | строка подключения к PostgreSQL                   |

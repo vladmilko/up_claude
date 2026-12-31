@@ -15,6 +15,21 @@ const eslintConfig = defineConfig([
     'coverage/**',
     'test-results/**',
   ]),
+  {
+    // Скрытые через <Activity> страницы остаются в DOM (см. AGENTS.md).
+    files: ['e2e/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.object.name='page'][callee.property.name='getByText']",
+          message:
+            'Не искать по тексту на всей странице: взять элемент по роли или искать внутри региона.',
+        },
+      ],
+    },
+  },
 ]);
 
 export default eslintConfig;
