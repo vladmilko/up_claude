@@ -179,7 +179,7 @@ describe('RecordingUpload', () => {
   it.each([
     ['the transfer', () => vi.mocked(putFile).mockResolvedValueOnce(false)],
     [
-      'the confirmation',
+      'the attempt',
       () => vi.mocked(confirmUpload).mockResolvedValueOnce({ error: 'Сбой' }),
     ],
   ])('repeats the upload after %s fails', async (_name, arrange) => {
@@ -198,6 +198,36 @@ describe('RecordingUpload', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     expect(button('Повторить')).toBeNull();
   });
+
+  // Файл уже в хранилище: гигабайт не передаётся заново.
+  it.each([
+    [
+      'was unavailable',
+      () =>
+        vi
+          .mocked(confirmUpload)
+          .mockResolvedValueOnce({ error: 'Сбой', transient: true }),
+    ],
+    [
+      'did not answer',
+      () => vi.mocked(confirmUpload).mockRejectedValueOnce(new Error('down')),
+    ],
+  ])(
+    'repeats only the confirmation when the service %s',
+    async (_name, arrange) => {
+      arrange();
+      const { choose } = setup();
+      await choose(mp3);
+
+      await userEvent.click(button('Повторить')!);
+
+      expect(confirmUpload).toHaveBeenCalledTimes(2);
+      expect(confirmUpload).toHaveBeenLastCalledWith('m1', 'u1');
+      expect(startUpload).toHaveBeenCalledTimes(1);
+      expect(putFile).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
 
   it('does not carry the upload over to another meeting', async () => {
     const transfer = holdTransfer();

@@ -8,7 +8,9 @@ type Failure = { unauthorized: true } | { error: string };
 export type StartUploadResult =
   { uploadId: string; uploadUrl: string } | Failure;
 
-export type ConfirmUploadResult = { uploaded: true } | Failure;
+/** `transient` — попытка на backend цела: достаточно подтвердить ещё раз. */
+export type ConfirmUploadResult =
+  { uploaded: true } | { error: string; transient: true } | Failure;
 
 const UNAVAILABLE = 'Сервис временно недоступен. Попробуйте ещё раз.';
 const NOT_FOUND = 'Встреча не найдена.';
@@ -62,5 +64,9 @@ export async function confirmUpload(
     `${uploadsPath(meetingId)}/${encodeURIComponent(uploadId)}/confirm`,
     { 404: failed, 409: failed },
   );
-  return response instanceof Response ? { uploaded: true } : response;
+  if (response instanceof Response) return { uploaded: true };
+  if ('error' in response && response.error === UNAVAILABLE) {
+    return { ...response, transient: true };
+  }
+  return response;
 }

@@ -8,8 +8,24 @@ import { putFile } from '@/lib/put-file';
 import { ACCEPT, checkFile, FORMATS, formatSize } from '@/lib/recording-file';
 import { confirmUpload, startUpload } from './actions';
 
-/** `null` — передано и подтверждено. */
-type Outcome = { unauthorized: true } | { error: string } | null;
+/**
+ * `null` — передано и подтверждено. `uploadId` — файл уже в хранилище,
+ * повторить нужно только подтверждение.
+ */
+type Outcome =
+  { unauthorized: true } | { error: string; uploadId?: string } | null;
+
+const UNAVAILABLE = 'Сервис временно недоступен.';
+
+async function confirm(meetingId: string, uploadId: string): Promise<Outcome> {
+  const confirmed = await confirmUpload(meetingId, uploadId).catch(() => ({
+    error: UNAVAILABLE,
+    transient: true,
+  }));
+  if ('uploaded' in confirmed) return null;
+  if ('transient' in confirmed) return { error: confirmed.error, uploadId };
+  return confirmed;
+}
 
 /** Файл идёт из браузера прямо в хранилище, через `ui` — только ссылка. */
 async function upload(
@@ -42,8 +58,7 @@ async function upload(
   if (!stored) return { error: 'Не удалось передать файл.' };
 
   onConfirm();
-  const confirmed = await confirmUpload(meetingId, started.uploadId);
-  return 'uploaded' in confirmed ? null : confirmed;
+  return confirm(meetingId, started.uploadId);
 }
 
 export function RecordingUpload({
@@ -58,6 +73,7 @@ export function RecordingUpload({
   const hintId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
   const attemptRef = useRef<AbortController>(null);
   /** Сколько передано, затем подтверждение; `null` — загрузки нет. */
   const [progress, setProgress] = useState<number | 'confirming' | null>(null);
@@ -67,21 +83,26 @@ export function RecordingUpload({
   } | null>(null);
   const isUploading = progress !== null;
 
-  async function start(file: File, contentType: string) {
+  /** С `uploadId` файл не передаётся: повторяется только подтверждение. */
+  async function start(file: File, contentType: string, uploadId?: string) {
     const attempt = new AbortController();
     attemptRef.current = attempt;
-    // Выбор файла блокируется, а «Повторить» исчезает: фокус — на «Отменить».
+    // Выбор файла блокируется, а «Повторить» исчезает: фокус не должен пропасть.
     flushSync(() => {
       setFailure(null);
-      setProgress(0);
+      setProgress(uploadId ? 'confirming' : 0);
     });
-    cancelRef.current?.focus();
+    (cancelRef.current ?? statusRef.current)?.focus();
 
-    const outcome = await upload(meetingId, file, contentType, {
-      signal: attempt.signal,
-      onProgress: setProgress,
-      onConfirm: () => setProgress('confirming'),
-    }).catch(() => ({ error: 'Сервис временно недоступен.' }));
+    const outcome = await (
+      uploadId
+        ? confirm(meetingId, uploadId)
+        : upload(meetingId, file, contentType, {
+            signal: attempt.signal,
+            onProgress: setProgress,
+            onConfirm: () => setProgress('confirming'),
+          })
+    ).catch((): Outcome => ({ error: UNAVAILABLE }));
     // Отменённая попытка не должна менять экран: уже может идти новая.
     if (attempt.signal.aborted) return;
 
@@ -92,7 +113,7 @@ export function RecordingUpload({
     if (outcome) {
       setFailure({
         message: outcome.error,
-        retry: () => void start(file, contentType),
+        retry: () => void start(file, contentType, outcome.uploadId),
       });
     }
     setProgress(null);
@@ -142,7 +163,12 @@ export function RecordingUpload({
       </p>
       {isUploading ? (
         <div className="flex w-full flex-col items-start gap-3">
-          <p role="status" className="flex items-center gap-2">
+          <p
+            ref={statusRef}
+            tabIndex={-1}
+            role="status"
+            className="flex items-center gap-2"
+          >
             {progress === 'confirming' ? (
               <>
                 <Spinner size="sm" aria-hidden />
