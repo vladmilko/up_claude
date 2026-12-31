@@ -1,8 +1,10 @@
 'use client';
 
-import { Alert, Spinner } from '@heroui/react';
+import { Alert, Button, ProgressBar, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
-import { useId, useState, type ChangeEvent } from 'react';
+import { useId, useRef, useState, type ChangeEvent } from 'react';
+import { flushSync } from 'react-dom';
+import { putFile } from '@/lib/put-file';
 import { ACCEPT, checkFile, FORMATS, formatSize } from '@/lib/recording-file';
 import { confirmUpload, startUpload } from './actions';
 
@@ -14,6 +16,15 @@ async function upload(
   meetingId: string,
   file: File,
   contentType: string,
+  {
+    signal,
+    onProgress,
+    onConfirm,
+  }: {
+    signal: AbortSignal;
+    onProgress: (percent: number) => void;
+    onConfirm: () => void;
+  },
 ): Promise<Outcome> {
   const started = await startUpload(meetingId, {
     fileName: file.name,
@@ -21,16 +32,16 @@ async function upload(
     size: file.size,
   });
   if (!('uploadUrl' in started)) return started;
+  if (signal.aborted) return null;
 
-  const stored = await fetch(started.uploadUrl, {
-    method: 'PUT',
-    headers: { 'content-type': contentType },
-    body: file,
-  }).catch(() => null);
-  if (!stored?.ok) {
-    return { error: 'Не удалось передать файл. Выберите его ещё раз.' };
-  }
+  const stored = await putFile(started.uploadUrl, file, {
+    contentType,
+    signal,
+    onProgress,
+  });
+  if (!stored) return { error: 'Не удалось передать файл.' };
 
+  onConfirm();
   const confirmed = await confirmUpload(meetingId, started.uploadId);
   return 'uploaded' in confirmed ? null : confirmed;
 }
@@ -45,10 +56,51 @@ export function RecordingUpload({
   const router = useRouter();
   const inputId = useId();
   const hintId = useId();
-  const [isUploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const attemptRef = useRef<AbortController>(null);
+  /** Сколько передано, затем подтверждение; `null` — загрузки нет. */
+  const [progress, setProgress] = useState<number | 'confirming' | null>(null);
+  const [failure, setFailure] = useState<{
+    message: string;
+    retry?: () => void;
+  } | null>(null);
+  const isUploading = progress !== null;
 
-  async function handleChange(event: ChangeEvent<HTMLInputElement>) {
+  async function start(file: File, contentType: string) {
+    const attempt = new AbortController();
+    attemptRef.current = attempt;
+    // Выбор файла блокируется, а «Повторить» исчезает: фокус — на «Отменить».
+    flushSync(() => {
+      setFailure(null);
+      setProgress(0);
+    });
+    cancelRef.current?.focus();
+
+    const outcome = await upload(meetingId, file, contentType, {
+      signal: attempt.signal,
+      onProgress: setProgress,
+      onConfirm: () => setProgress('confirming'),
+    }).catch(() => ({ error: 'Сервис временно недоступен.' }));
+    // Отменённая попытка не должна менять экран: уже может идти новая.
+    if (attempt.signal.aborted) return;
+
+    if (outcome && 'unauthorized' in outcome) {
+      router.replace('/login');
+      return;
+    }
+    if (outcome) {
+      setFailure({
+        message: outcome.error,
+        retry: () => void start(file, contentType),
+      });
+    }
+    setProgress(null);
+    // И после отказа: запись могли загрузить в другом окне.
+    router.refresh();
+  }
+
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const input = event.target;
     const file = input.files?.[0];
     // Чтобы тот же файл можно было выбрать ещё раз.
@@ -57,23 +109,17 @@ export function RecordingUpload({
 
     const checked = checkFile(file, maxSizeBytes);
     if ('error' in checked) {
-      setError(checked.error);
+      setFailure({ message: checked.error });
       return;
     }
+    void start(file, checked.contentType);
+  }
 
-    setError(null);
-    setUploading(true);
-    const outcome = await upload(meetingId, file, checked.contentType).catch(
-      () => ({ error: 'Сервис временно недоступен. Попробуйте ещё раз.' }),
-    );
-    if (outcome && 'unauthorized' in outcome) {
-      router.replace('/login');
-      return;
-    }
-    setError(outcome?.error ?? null);
-    setUploading(false);
-    // И после отказа: запись могли загрузить в другом окне.
-    router.refresh();
+  function cancel() {
+    attemptRef.current?.abort();
+    // Кнопка исчезнет: фокус возвращается к выбору файла, уже доступному.
+    flushSync(() => setProgress(null));
+    inputRef.current?.focus();
   }
 
   return (
@@ -82,6 +128,7 @@ export function RecordingUpload({
         Файл записи
       </label>
       <input
+        ref={inputRef}
         id={inputId}
         type="file"
         accept={ACCEPT}
@@ -94,17 +141,47 @@ export function RecordingUpload({
         {FORMATS}, до {formatSize(maxSizeBytes)}.
       </p>
       {isUploading ? (
-        <p role="status" className="flex items-center gap-2">
-          <Spinner size="sm" />
-          Загружаем… Не закрывайте страницу.
-        </p>
+        <div className="flex w-full flex-col items-start gap-3">
+          <p role="status" className="flex items-center gap-2">
+            {progress === 'confirming' ? (
+              <>
+                <Spinner size="sm" aria-hidden />
+                Проверяем файл…
+              </>
+            ) : (
+              'Загружаем… Не закрывайте страницу.'
+            )}
+          </p>
+          {progress === 'confirming' ? null : (
+            <>
+              <ProgressBar
+                aria-label="Прогресс загрузки"
+                value={progress}
+                className="w-full"
+              >
+                <ProgressBar.Output className="tabular-nums" />
+                <ProgressBar.Track>
+                  <ProgressBar.Fill />
+                </ProgressBar.Track>
+              </ProgressBar>
+              <Button ref={cancelRef} variant="secondary" onPress={cancel}>
+                Отменить
+              </Button>
+            </>
+          )}
+        </div>
       ) : null}
-      {error ? (
+      {failure ? (
         <Alert status="danger" role="alert">
           <Alert.Indicator />
           <Alert.Content>
-            <Alert.Title>{error}</Alert.Title>
+            <Alert.Title>{failure.message}</Alert.Title>
           </Alert.Content>
+          {failure.retry ? (
+            <Button size="sm" variant="secondary" onPress={failure.retry}>
+              Повторить
+            </Button>
+          ) : null}
         </Alert>
       ) : null}
     </div>

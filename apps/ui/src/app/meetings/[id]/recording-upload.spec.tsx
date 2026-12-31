@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { putFile } from '@/lib/put-file';
 import { confirmUpload, startUpload } from './actions';
+import { RecordingSection } from './recording-section';
 import { RecordingUpload } from './recording-upload';
 
 const router = vi.hoisted(() => ({ refresh: vi.fn(), replace: vi.fn() }));
@@ -10,6 +12,7 @@ vi.mock('./actions', () => ({
   startUpload: vi.fn(),
   confirmUpload: vi.fn(),
 }));
+vi.mock('@/lib/put-file', () => ({ putFile: vi.fn() }));
 
 const mp3 = new File(['12345'], 'Планёрка.mp3', { type: 'audio/mpeg' });
 
@@ -22,11 +25,33 @@ function setup(maxSizeBytes = 100) {
 }
 
 const alertText = () => screen.getByRole('alert').textContent;
+const button = (name: string) => screen.queryByRole('button', { name });
+const percent = () =>
+  screen.getByRole('progressbar').getAttribute('aria-valuenow');
+
+/** Передача, которой тест управляет вручную. */
+function holdTransfer() {
+  const transfer = {} as {
+    progress: (percent: number) => void;
+    finish: (stored: boolean) => Promise<void>;
+    signal: AbortSignal;
+  };
+  vi.mocked(putFile).mockImplementation(
+    (_url, _file, { signal, onProgress }) =>
+      new Promise<boolean>((resolve) => {
+        transfer.signal = signal;
+        transfer.progress = (value) => act(() => onProgress(value));
+        transfer.finish = (stored) => act(async () => resolve(stored));
+        signal.addEventListener('abort', () => resolve(false));
+      }),
+  );
+  return transfer;
+}
 
 describe('RecordingUpload', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response()));
+    vi.mocked(putFile).mockResolvedValue(true);
     vi.mocked(startUpload).mockResolvedValue({
       uploadId: 'u1',
       uploadUrl: 'http://storage/a',
@@ -63,29 +88,131 @@ describe('RecordingUpload', () => {
       contentType: 'audio/mpeg',
       size: 5,
     });
-    expect(fetch).toHaveBeenCalledWith('http://storage/a', {
-      method: 'PUT',
-      headers: { 'content-type': 'audio/mpeg' },
-      body: mp3,
-    });
+    expect(putFile).toHaveBeenCalledWith(
+      'http://storage/a',
+      mp3,
+      expect.objectContaining({ contentType: 'audio/mpeg' }),
+    );
     expect(confirmUpload).toHaveBeenCalledWith('m1', 'u1');
     expect(router.refresh).toHaveBeenCalled();
   });
 
-  it('shows that the upload is running', async () => {
-    let finish: (response: Response) => void = () => {};
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(() => new Promise<Response>((resolve) => (finish = resolve))),
-    );
+  it('shows how much of the file has been sent', async () => {
+    const transfer = holdTransfer();
     const { input, choose } = setup();
 
     await choose(mp3);
 
-    expect(screen.getByText(/Загружаем/)).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toMatch(/Загружаем/);
     expect(input.disabled).toBe(true);
+    expect(percent()).toBe('0');
 
-    await act(async () => finish(new Response()));
+    transfer.progress(40);
+
+    expect(percent()).toBe('40');
+    await transfer.finish(true);
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  // Подтверждение — запрос к backend, прервать его из браузера нельзя.
+  it('offers no cancel while the upload is being confirmed', async () => {
+    vi.mocked(confirmUpload).mockReturnValue(new Promise(() => {}));
+    const { choose } = setup();
+
+    await choose(mp3);
+
+    expect(screen.getByRole('status').textContent).toMatch(/Проверяем/);
+    expect(button('Отменить')).toBeNull();
+  });
+
+  // Выбор файла блокируется: фокус с клавиатуры не должен пропасть.
+  it('moves the focus to the cancel button', async () => {
+    holdTransfer();
+    const { input } = setup();
+
+    // Не user.upload: он возвращает фокус полю уже после обработчика.
+    await act(async () => {
+      fireEvent.change(input, { target: { files: [mp3] } });
+    });
+
+    expect(document.activeElement).toBe(button('Отменить'));
+  });
+
+  it('cancels the transfer and accepts a new file at once', async () => {
+    const transfer = holdTransfer();
+    const { input, choose } = setup();
+    await choose(mp3);
+
+    await userEvent.click(button('Отменить')!);
+
+    expect(transfer.signal.aborted).toBe(true);
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(input.disabled).toBe(false);
+    expect(document.activeElement).toBe(input);
+    expect(confirmUpload).not.toHaveBeenCalled();
+
+    await choose(mp3);
+
+    expect(putFile).toHaveBeenCalledTimes(2);
+    expect(percent()).toBe('0');
+  });
+
+  it('sends nothing when cancelled before the link arrives', async () => {
+    let answer: () => void = () => {};
+    vi.mocked(startUpload).mockReturnValue(
+      new Promise((resolve) => {
+        answer = () => resolve({ uploadId: 'u1', uploadUrl: 'http://s/a' });
+      }),
+    );
+    const { choose } = setup();
+    await choose(mp3);
+
+    await userEvent.click(button('Отменить')!);
+    await act(async () => answer());
+
+    expect(putFile).not.toHaveBeenCalled();
+    expect(confirmUpload).not.toHaveBeenCalled();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it.each([
+    ['the transfer', () => vi.mocked(putFile).mockResolvedValueOnce(false)],
+    [
+      'the confirmation',
+      () => vi.mocked(confirmUpload).mockResolvedValueOnce({ error: 'Сбой' }),
+    ],
+  ])('repeats the upload after %s fails', async (_name, arrange) => {
+    arrange();
+    const { choose } = setup();
+    await choose(mp3);
+
+    await userEvent.click(button('Повторить')!);
+
+    expect(startUpload).toHaveBeenCalledTimes(2);
+    expect(putFile).toHaveBeenLastCalledWith(
+      'http://storage/a',
+      mp3,
+      expect.anything(),
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(button('Повторить')).toBeNull();
+  });
+
+  it('does not carry the upload over to another meeting', async () => {
+    const transfer = holdTransfer();
+    const state = { recording: null, maxSizeBytes: 100 };
+    const { rerender } = render(
+      <RecordingSection meetingId="m1" state={state} />,
+    );
+    const input = () => screen.getByLabelText<HTMLInputElement>('Файл записи');
+    await userEvent.upload(input(), mp3);
+    transfer.progress(40);
+
+    rerender(<RecordingSection meetingId="m2" state={state} />);
+
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(input().disabled).toBe(false);
   });
 
   it('rejects an unsuitable file before the transfer', async () => {
@@ -95,7 +222,7 @@ describe('RecordingUpload', () => {
 
     expect(alertText()).toMatch(/формат/i);
     expect(startUpload).not.toHaveBeenCalled();
-    expect(fetch).not.toHaveBeenCalled();
+    expect(putFile).not.toHaveBeenCalled();
   });
 
   it('shows why the upload could not start and rereads the page', async () => {
@@ -104,25 +231,14 @@ describe('RecordingUpload', () => {
 
     await choose(mp3);
 
-    expect(alertText()).toBe('Уже есть запись');
-    expect(fetch).not.toHaveBeenCalled();
+    expect(alertText()).toContain('Уже есть запись');
+    expect(putFile).not.toHaveBeenCalled();
     expect(router.refresh).toHaveBeenCalled();
     expect(input.disabled).toBe(false);
   });
 
-  it.each([
-    ['refuses the file', () => new Response(null, { status: 403 })],
-    [
-      'is unreachable',
-      () => {
-        throw new TypeError('network');
-      },
-    ],
-  ])('reports a storage that %s', async (_name, answer) => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => answer()),
-    );
+  it('reports a transfer that failed', async () => {
+    vi.mocked(putFile).mockResolvedValue(false);
     const { choose } = setup();
 
     await choose(mp3);
@@ -137,7 +253,7 @@ describe('RecordingUpload', () => {
 
     await choose(mp3);
 
-    expect(alertText()).toBe('Ещё раз');
+    expect(alertText()).toContain('Ещё раз');
   });
 
   it('reports a lost connection to the app', async () => {
@@ -170,6 +286,8 @@ describe('RecordingUpload', () => {
   it('clears the previous error on a new attempt', async () => {
     const { choose } = setup();
     await choose(new File(['x'], 'a.pdf', { type: 'application/pdf' }));
+    // Такой файл повторять бессмысленно.
+    expect(button('Повторить')).toBeNull();
 
     await choose(mp3);
 

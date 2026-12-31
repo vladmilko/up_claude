@@ -57,7 +57,7 @@ export async function confirmUpload(
   meetingId: string,
   uploadId: string,
 ): Promise<ConfirmUploadResult> {
-  const failed = 'Загрузка не завершена. Выберите файл ещё раз.';
+  const failed = 'Загрузка не завершена. Попробуйте ещё раз.';
   const response = await post(
     `${uploadsPath(meetingId)}/${encodeURIComponent(uploadId)}/confirm`,
     { 404: failed, 409: failed },
