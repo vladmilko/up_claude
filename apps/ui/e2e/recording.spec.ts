@@ -29,13 +29,14 @@ test('загружает запись встречи напрямую в хра�
     buffer: silentWav(),
   });
 
-  await expect(page.getByText('Планёрка.wav')).toBeVisible();
-  await expect(page.getByText(/загружена/)).toContainText('1 КБ');
+  const section = page.getByRole('region', { name: 'Запись встречи' });
+  await expect(section.getByText('Планёрка.wav')).toBeVisible();
+  await expect(section.getByText(/загружена/)).toContainText('1 КБ');
   await expect(page.getByLabel('Файл записи')).toHaveCount(0);
 
   // Запись сохранена, а не только показана.
   await page.reload();
-  await expect(page.getByText('Планёрка.wav')).toBeVisible();
+  await expect(section.getByText('Планёрка.wav')).toBeVisible();
 });
 
 test('отклоняет неподходящий файл до передачи', async ({ page, request }) => {

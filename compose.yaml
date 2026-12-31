@@ -24,7 +24,7 @@ services:
     command:
       - mini
       - -dir=/data
-      - -bucket=recordings
+      - -bucket=${S3_BUCKET:-recordings}
       # CORS: с этих адресов ui браузер может обращаться к хранилищу.
       - -s3.allowedOrigins=${STORAGE_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3100}
       - -webdav=false
@@ -39,7 +39,10 @@ services:
     healthcheck:
       # Готово, когда создан бакет.
       test:
-        ['CMD-SHELL', 'echo s3.bucket.list | weed shell | grep -qw recordings']
+        [
+          'CMD-SHELL',
+          'echo s3.bucket.list | weed shell | grep -qw "${S3_BUCKET:-recordings}"',
+        ]
       interval: 5s
       timeout: 5s
       retries: 20
