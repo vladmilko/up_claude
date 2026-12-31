@@ -1,5 +1,6 @@
 import {
   DeleteObjectCommand,
+  GetObjectCommand,
   HeadObjectCommand,
   NotFound,
   PutObjectCommand,
@@ -11,6 +12,9 @@ import { ConfigService } from '@nestjs/config';
 
 // Проверяется в начале передачи: долгой загрузке срок не мешает.
 const UPLOAD_URL_TTL_SECONDS = 60 * 60;
+
+// Ссылка должна пережить прослушивание длинной записи.
+const READ_URL_TTL_SECONDS = 4 * 60 * 60;
 
 /** Объекты записей в S3-совместимом хранилище. */
 @Injectable()
@@ -52,6 +56,32 @@ export class RecordingStorage implements OnModuleDestroy {
         expiresIn: UPLOAD_URL_TTL_SECONDS,
         signableHeaders: new Set(['content-type', 'content-length']),
       },
+    );
+  }
+
+  createPlaybackUrl(key: string): Promise<string> {
+    return this.createReadUrl(key);
+  }
+
+  /** По этой ссылке браузер сохраняет файл под `fileName`, а не открывает его. */
+  createDownloadUrl(key: string, fileName: string): Promise<string> {
+    // RFC 8187: `encodeURIComponent` оставляет `'()*`, а в `filename*` им нельзя.
+    const encoded = encodeURIComponent(fileName).replace(
+      /['()*]/g,
+      (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
+    );
+    return this.createReadUrl(key, `attachment; filename*=UTF-8''${encoded}`);
+  }
+
+  private createReadUrl(key: string, disposition?: string): Promise<string> {
+    return getSignedUrl(
+      this.client,
+      new GetObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        ResponseContentDisposition: disposition,
+      }),
+      { expiresIn: READ_URL_TTL_SECONDS },
     );
   }
 

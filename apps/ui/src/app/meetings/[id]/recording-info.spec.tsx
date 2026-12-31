@@ -8,6 +8,8 @@ const recording = {
   contentType: 'audio/mpeg',
   size: 1536,
   uploadedAt: '2026-06-10T12:00:00.000Z',
+  playbackUrl: 'http://storage.test/play',
+  downloadUrl: 'http://storage.test/download',
 };
 
 describe('RecordingInfo', () => {
@@ -19,6 +21,17 @@ describe('RecordingInfo', () => {
     const time = document.querySelector('time');
     expect(time?.dateTime).toBe(recording.uploadedAt);
     expect(time?.textContent).toContain('2026');
+  });
+
+  it('plays the recording and offers to download it', () => {
+    render(<RecordingInfo recording={recording} />);
+
+    expect(screen.getByLabelText('Плеер записи').getAttribute('src')).toBe(
+      recording.playbackUrl,
+    );
+    expect(
+      screen.getByRole('link', { name: 'Скачать' }).getAttribute('href'),
+    ).toBe(recording.downloadUrl);
   });
 
   // Сервер не знает часового пояса браузера.
