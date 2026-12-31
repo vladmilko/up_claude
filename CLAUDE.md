@@ -66,6 +66,8 @@ e2e-тесты backend требуют запущенных базы и хран�
 
 SeaweedFS из `compose.yaml` (S3 API на порту 8333), бакет `recordings` создаётся при запуске. Браузер передаёт файлы прямо в хранилище по подписанным ссылкам (`docs/adr/0001-direct-recording-transfer.md`), поэтому `S3_ENDPOINT` должен быть доступен из браузера, а адрес `ui` — входить в CORS (`STORAGE_ALLOWED_ORIGINS` для `docker compose`, по умолчанию `localhost:3000` и `localhost:3100`). Переменные — в `apps/backend/.env.example`.
 
+`npm run dev`, `test:e2e` и `test:e2e:browser` из корня сначала сверяют `apps/backend/.env` с `.env.example` (`npm run check-env`) и называют все недостающие переменные. Необязательную переменную держать в примере закомментированной, иначе проверка потребует её у всех. Новую обязательную добавить и в `env` в `.github/workflows/ci.yml`.
+
 ## CQRS
 
 backend построен на `@nestjs/cqrs`. Контроллер не содержит бизнес-логики и обращается к `CommandBus` (изменение состояния) или `QueryBus` (только чтение). Команды и запросы лежат в `commands/` и `queries/` модуля рядом с обработчиками и их unit-тестами.
