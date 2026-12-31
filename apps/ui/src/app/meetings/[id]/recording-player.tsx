@@ -1,9 +1,8 @@
 'use client';
 
 import { Alert } from '@heroui/react';
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-
-const subscribe = () => () => {};
+import { useLayoutEffect, useRef, useState } from 'react';
+import { useIsClient } from '@/lib/use-is-client';
 
 export function RecordingPlayer({
   src,
@@ -13,18 +12,14 @@ export function RecordingPlayer({
   contentType: string;
 }) {
   // Только в браузере: ошибку, случившуюся до гидратации, React не получит.
-  const isClient = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
+  const isClient = useIsClient();
   const Tag = contentType.startsWith('video/') ? 'video' : 'audio';
   // Место под плеер занято заранее, чтобы страница не прыгала.
-  const size = Tag === 'video' ? 'aspect-video w-full' : 'h-14 w-full';
+  const frameClass = Tag === 'video' ? 'aspect-video w-full' : 'h-14 w-full';
 
-  if (!isClient) return <div className={size} />;
+  if (!isClient) return <div className={frameClass} />;
   // key: у новой ссылки своя попытка проиграть.
-  return <Media key={src} Tag={Tag} src={src} className={size} />;
+  return <Media key={src} Tag={Tag} src={src} className={frameClass} />;
 }
 
 function Media({

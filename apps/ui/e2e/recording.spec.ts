@@ -84,6 +84,29 @@ test('проигрывает запись с перемоткой и скачи�
     .toBe(true);
 });
 
+test('проигрывает видео с перемоткой', async ({ page, request }) => {
+  await openMeeting(page, await createUserWithMeeting(request));
+
+  await page.getByLabel('Файл записи').setInputFiles({
+    name: 'Планёрка.webm',
+    mimeType: 'video/webm',
+    buffer: await recordVideo(page),
+  });
+
+  const player = page.getByLabel('Плеер записи');
+  await expect
+    .poll(() => player.evaluate((video: HTMLVideoElement) => video.videoWidth))
+    .toBe(64);
+  await player.evaluate(async (video: HTMLVideoElement) => {
+    video.muted = true;
+    video.currentTime = 0.5;
+    await video.play();
+  });
+  await expect
+    .poll(() => player.evaluate((video: HTMLVideoElement) => video.currentTime))
+    .toBeGreaterThan(0.5);
+});
+
 test('предлагает скачать запись, которую браузер не может проиграть', async ({
   page,
   request,
@@ -170,4 +193,39 @@ function silentWav(samples = 980) {
   wav.write('data', 36);
   wav.writeUInt32LE(samples, 40);
   return wav;
+}
+
+/** Настоящее секундное видео: WebM, записанный самим браузером с canvas. */
+async function recordVideo(page: Page) {
+  const base64 = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 36;
+    const context = canvas.getContext('2d')!;
+    const recorder = new MediaRecorder(canvas.captureStream(), {
+      mimeType: 'video/webm',
+    });
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (event) => chunks.push(event.data);
+    let frame = 0;
+    // Кадр попадает в поток только после перерисовки canvas.
+    const drawing = setInterval(() => {
+      context.fillStyle = `hsl(${frame++ * 20}, 60%, 45%)`;
+      context.fillRect(0, 0, canvas.width, canvas.height);
+    }, 50);
+    recorder.start();
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await new Promise((resolve) => {
+      recorder.onstop = resolve;
+      recorder.stop();
+    });
+    clearInterval(drawing);
+    const url = await new Promise<string>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.readAsDataURL(new Blob(chunks));
+    });
+    return url.slice(url.indexOf(',') + 1);
+  });
+  return Buffer.from(base64, 'base64');
 }

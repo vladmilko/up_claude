@@ -1,12 +1,10 @@
 'use client';
 
 import { buttonVariants } from '@heroui/react';
-import { useSyncExternalStore } from 'react';
 import { formatSize } from '@/lib/recording-file';
 import type { PlayableRecording } from '@/lib/recordings';
 import { RecordingPlayer } from './recording-player';
-
-const subscribe = () => () => {};
+import { useIsClient } from '@/lib/use-is-client';
 
 const format = new Intl.DateTimeFormat('ru-RU', {
   day: 'numeric',
@@ -18,11 +16,7 @@ const format = new Intl.DateTimeFormat('ru-RU', {
 
 export function RecordingInfo({ recording }: { recording: PlayableRecording }) {
   // Дата — в часовом поясе браузера: сервер его не знает.
-  const isClient = useSyncExternalStore(
-    subscribe,
-    () => true,
-    () => false,
-  );
+  const isClient = useIsClient();
 
   return (
     <div className="flex w-full flex-col items-start gap-3">
