@@ -82,7 +82,7 @@ backend построен на `@nestjs/cqrs`. Контроллер не соде
 
 ### Issue tracker
 
-Задачи и спеки ведутся в GitHub Issues репозитория `vladmilko/up_claude`, работа через `gh`. См. `docs/agents/issue-tracker.md`.
+Задачи и спеки ведутся в GitHub Issues репозитория `vladmilko/up_claude`, работа через `gh`. После выполнения тикета отмечать проверенные критерии приёмки в самом issue. См. `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
