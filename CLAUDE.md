@@ -38,7 +38,7 @@ npm run format:check
 
 ## Git-хуки
 
-Husky: `.husky/pre-commit` перед каждым коммитом запускает lint-staged (линтер только по staged-файлам, конфиги `apps/*/.lintstagedrc.*`; при staged `.ts`/`.tsx` в `src` или `test` приложения — ещё и его unit-тесты с покрытием 100%), `npm test` и `npm run test:e2e`. Хуки подключаются сами при `npm install` (скрипт `prepare`). `.husky/pre-push` перед push проверяет весь репозиторий: `lint` и `typecheck`. Остальное проверяет CI. Для коммита нужны запущенные база с применёнными миграциями и хранилище (`docker compose up -d`): на них идут e2e.
+Husky: `.husky/pre-commit` перед каждым коммитом запускает lint-staged (линтер только по staged-файлам, конфиги `apps/*/.lintstagedrc.*`; при staged `.ts`/`.tsx` в `src`, `test` (или `scripts` у backend) приложения — ещё и его unit-тесты с покрытием 100%), `npm test` и `npm run test:e2e`. Хуки подключаются сами при `npm install` (скрипт `prepare`). `.husky/pre-push` перед push проверяет весь репозиторий: `lint` и `typecheck`. Остальное проверяет CI. Для коммита нужны запущенные база с применёнными миграциями и хранилище (`docker compose up -d`): на них идут e2e.
 
 ## CI
 
@@ -67,7 +67,7 @@ e2e-тесты backend требуют запущенных базы и хран�
 
 SeaweedFS из `compose.yaml` (S3 API на порту 8333), бакет `recordings` создаётся при запуске. Браузер передаёт файлы прямо в хранилище по подписанным ссылкам (`docs/adr/0001-direct-recording-transfer.md`), поэтому `S3_ENDPOINT` должен быть доступен из браузера, а адрес `ui` — входить в CORS (`STORAGE_ALLOWED_ORIGINS` для `docker compose`, по умолчанию `localhost:3000` и `localhost:3100`). Переменные — в `apps/backend/.env.example`.
 
-`npm run dev`, `preview:ui`, `test:e2e` и `test:e2e:browser` из корня сначала сверяют `apps/backend/.env` с `.env.example` (`npm run check-env`) и называют все недостающие переменные. Необязательную переменную держать в примере закомментированной, иначе проверка потребует её у всех. Новую обязательную добавить и в `env` в `.github/workflows/ci.yml`.
+`npm run dev`, `dev:backend`, `preview:ui`, `test:e2e` и `test:e2e:browser` из корня сначала сверяют `apps/backend/.env` с `.env.example` (`npm run check-env`) и называют все недостающие переменные. Необязательную переменную держать в примере закомментированной, иначе проверка потребует её у всех. Новую обязательную добавить и в `env` в `.github/workflows/ci.yml`.
 
 ## CQRS
 

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-const SCRIPT = path.resolve(import.meta.dirname, '../scripts/check-env.mjs');
+const SCRIPT = path.resolve(import.meta.dirname, 'check-env.mjs');
 
 const EXAMPLE = `# Комментарий
 DATABASE_URL="postgresql://localhost/example"

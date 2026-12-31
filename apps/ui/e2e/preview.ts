@@ -10,6 +10,7 @@ import { createUserWithMeeting } from './api.ts';
 import { API_PORT, API_URL, UI_PORT, UI_URL } from './urls.ts';
 
 const START_TIMEOUT_MS = 60_000;
+const STOP_TIMEOUT_MS = 10_000;
 const backend = path.resolve(import.meta.dirname, '../../backend');
 const next = createRequire(import.meta.url).resolve('next/dist/bin/next');
 const prefix = `e2e-${randomUUID()}-`;
@@ -100,8 +101,15 @@ const prepared = prepare().catch((error: unknown) => {
 await stopped;
 await prepared;
 
-for (const { child } of servers) child.kill('SIGTERM');
-await Promise.all(servers.map(({ exited }) => exited));
+// Зависший сервер не должен оставить тестовые данные неудалёнными.
+await Promise.all(
+  servers.map(async ({ child, exited }) => {
+    child.kill('SIGTERM');
+    const kill = setTimeout(() => child.kill('SIGKILL'), STOP_TIMEOUT_MS);
+    await exited;
+    clearTimeout(kill);
+  }),
+);
 
 // Отдельная группа процессов: повторный Ctrl+C не должен оборвать удаление.
 const cleanup = spawn(process.execPath, ['test/cleanup-e2e.mjs', prefix], {

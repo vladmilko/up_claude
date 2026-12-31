@@ -30,7 +30,8 @@
     "pretest:e2e": "npm run check-env",
     "pretest:e2e:browser": "npm run check-env",
     "preview:ui": "node apps/ui/e2e/preview.ts",
-    "prepreview:ui": "npm run check-env && npm run build"
+    "prepreview:ui": "npm run check-env && npm run build",
+    "predev:backend": "npm run check-env"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
