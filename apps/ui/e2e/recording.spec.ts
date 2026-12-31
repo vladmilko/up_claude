@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { createUserWithMeeting } from './api';
-import { openMeeting, silentWav } from './recording';
+import { openMeeting, recordVideo, silentWav, storage } from './recording';
 
 test('загружает запись встречи напрямую в хранилище', async ({
   page,
@@ -135,8 +135,7 @@ test('отменяет загрузку и сразу принимает фай�
 }) => {
   await openMeeting(page, await createUserWithMeeting(request));
   const wav = { name: 'Планёрка.wav', mimeType: 'audio/wav' };
-  // Адрес хранилища — как в apps/backend/.env: передача замирает на нём.
-  const storage = (url: URL) => url.port === '8333';
+  // Передача замирает на хранилище.
   await page.route(storage, () => {});
   const sent = page.waitForRequest((sent) => sent.method() === 'PUT');
 
@@ -161,38 +160,3 @@ test('отменяет загрузку и сразу принимает фай�
       .getByText('Планёрка.wav'),
   ).toBeVisible();
 });
-
-/** Настоящее секундное видео: WebM, записанный самим браузером с canvas. */
-async function recordVideo(page: Page) {
-  const base64 = await page.evaluate(async () => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 64;
-    canvas.height = 36;
-    const context = canvas.getContext('2d')!;
-    const recorder = new MediaRecorder(canvas.captureStream(), {
-      mimeType: 'video/webm',
-    });
-    const chunks: Blob[] = [];
-    recorder.ondataavailable = (event) => chunks.push(event.data);
-    let frame = 0;
-    // Кадр попадает в поток только после перерисовки canvas.
-    const drawing = setInterval(() => {
-      context.fillStyle = `hsl(${frame++ * 20}, 60%, 45%)`;
-      context.fillRect(0, 0, canvas.width, canvas.height);
-    }, 50);
-    recorder.start();
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    await new Promise((resolve) => {
-      recorder.onstop = resolve;
-      recorder.stop();
-    });
-    clearInterval(drawing);
-    const url = await new Promise<string>((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.readAsDataURL(new Blob(chunks));
-    });
-    return url.slice(url.indexOf(',') + 1);
-  });
-  return Buffer.from(base64, 'base64');
-}
