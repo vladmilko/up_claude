@@ -26,6 +26,10 @@ When set to `yes`, PRs run through the same labels and states as issues, using t
 
 GitHub shares one number space across issues and PRs, so a bare `#42` may be either: resolve with `gh pr view 42` and fall back to `gh issue view 42`.
 
+## Acceptance criteria
+
+When a ticket's work is done, check off its acceptance criteria in the issue body (`- [ ]` → `- [x]`, `gh issue edit <number> --body-file <file>`) together with opening the PR, without being asked. Check a criterion only after verifying it against the code, a test or a run. Leave the others unchecked and tell the user which ones and why.
+
 ## When a skill says "publish to the issue tracker"
 
 Create a GitHub issue.
