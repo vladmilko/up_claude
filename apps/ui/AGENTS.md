@@ -25,7 +25,7 @@
 
 ## Проверки
 
-Из корня: `npm run lint -w ui`, `npm run typecheck -w ui`, `npm run format:check`. Тесты: `npm run test:cov -w ui` (Vitest и React Testing Library, порог покрытия 100%). Они лежат рядом с кодом как `*.spec.ts(x)`. Async серверные компоненты Vitest не рендерит: их вызывают как функцию (пример — `src/app/page.spec.tsx`). Браузерные e2e — Playwright в `e2e/` (`npm run test:e2e:browser`); скрытые через `<Activity>` страницы остаются в DOM, поэтому искать элементы по роли, а не по тексту на всей странице.
+Из корня: `npm run lint -w ui`, `npm run typecheck -w ui`, `npm run format:check`. Тесты: `npm run test:cov -w ui` (Vitest и React Testing Library, порог покрытия 100%). Они лежат рядом с кодом как `*.spec.ts(x)`. Async серверные компоненты Vitest не рендерит: их вызывают как функцию (пример — `src/app/page.spec.tsx`). Браузерные e2e — Playwright в `e2e/` (`npm run test:e2e:browser`); скрытые через `<Activity>` страницы остаются в DOM, поэтому искать элементы по роли, а не по тексту на всей странице: `page.getByText` в `e2e/` запрещает ESLint.
 
 ## Проверка изменений UI
 
