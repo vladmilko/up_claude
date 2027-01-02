@@ -41,6 +41,8 @@ model Recording {
   contentType String    @map("content_type")
   size        BigInt
   objectKey   String    @unique @map("object_key")
+  /// Начало попытки: по нему уборка узнаёт брошенные.
+  createdAt   DateTime  @default(now()) @map("created_at")
   /// null, пока загрузка не подтверждена.
   uploadedAt  DateTime? @map("uploaded_at")
 

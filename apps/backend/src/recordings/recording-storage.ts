@@ -2,6 +2,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   NotFound,
   PutObjectCommand,
   S3Client,
@@ -104,6 +105,21 @@ export class RecordingStorage implements OnModuleDestroy {
       if (error instanceof NotFound) return null;
       throw error;
     }
+  }
+
+  /** Ключи всех объектов бакета, постранично. */
+  async *listKeys(): AsyncGenerator<string[]> {
+    let token: string | undefined;
+    do {
+      const page = await this.client.send(
+        new ListObjectsV2Command({
+          Bucket: this.bucket,
+          ContinuationToken: token,
+        }),
+      );
+      yield (page.Contents ?? []).map(({ Key }) => Key!);
+      token = page.NextContinuationToken;
+    } while (token);
   }
 
   /** Отсутствие объекта ошибкой не считается. */
