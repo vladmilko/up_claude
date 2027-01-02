@@ -5,7 +5,7 @@ import { BACKEND_URL } from './session';
 export async function requestBackend(
   path: string,
   token: string,
-  { method, body }: { method?: 'POST'; body?: unknown } = {},
+  { method, body }: { method?: 'POST' | 'DELETE'; body?: unknown } = {},
 ): Promise<Response | null> {
   try {
     return await fetch(`${BACKEND_URL}${path}`, {

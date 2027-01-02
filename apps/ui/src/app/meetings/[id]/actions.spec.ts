@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readToken } from '@/lib/session';
-import { confirmUpload, startUpload } from './actions';
+import { confirmUpload, deleteRecording, startUpload } from './actions';
 
 vi.mock('@/lib/session', () => ({
   BACKEND_URL: 'http://backend',
@@ -112,5 +112,34 @@ describe('confirmUpload', () => {
     await expect(confirmUpload('1', 'u')).resolves.toEqual({
       unauthorized: true,
     });
+  });
+});
+
+describe('deleteRecording', () => {
+  it('deletes the recording of the meeting', async () => {
+    respond(status(204));
+
+    await expect(deleteRecording('m/1')).resolves.toEqual({ deleted: true });
+    expect(fetch).toHaveBeenCalledWith(
+      'http://backend/meetings/m%2F1/recording',
+      expect.objectContaining({ method: 'DELETE' }),
+    );
+  });
+
+  it.each([
+    [404, /не найдена/],
+    [500, /временно недоступен/],
+  ])('explains status %i', async (code, message) => {
+    respond(status(code));
+
+    await expect(deleteRecording('1')).resolves.toEqual({
+      error: expect.stringMatching(message),
+    });
+  });
+
+  it('reports a rejected token', async () => {
+    respond(status(401));
+
+    await expect(deleteRecording('1')).resolves.toEqual({ unauthorized: true });
   });
 });

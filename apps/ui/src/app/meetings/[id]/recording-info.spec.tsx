@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RecordingInfo } from './recording-info';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({}) }));
+vi.mock('./actions', () => ({ deleteRecording: vi.fn() }));
 
 const recording = {
   fileName: 'Планёрка.mp3',
@@ -14,7 +17,7 @@ const recording = {
 
 describe('RecordingInfo', () => {
   it('shows the name, the size and the upload date', () => {
-    render(<RecordingInfo recording={recording} />);
+    render(<RecordingInfo meetingId="m1" recording={recording} />);
 
     expect(screen.getByText('Планёрка.mp3')).toBeTruthy();
     expect(screen.getByText(/1,5\sКБ/)).toBeTruthy();
@@ -24,7 +27,7 @@ describe('RecordingInfo', () => {
   });
 
   it('plays the recording and offers to download it', () => {
-    render(<RecordingInfo recording={recording} />);
+    render(<RecordingInfo meetingId="m1" recording={recording} />);
 
     expect(screen.getByLabelText('Плеер записи').getAttribute('src')).toBe(
       recording.playbackUrl,
@@ -34,10 +37,16 @@ describe('RecordingInfo', () => {
     ).toBe(recording.downloadUrl);
   });
 
+  it('offers to delete it', () => {
+    render(<RecordingInfo meetingId="m1" recording={recording} />);
+
+    expect(screen.getByRole('button', { name: 'Удалить запись' })).toBeTruthy();
+  });
+
   // Сервер не знает часового пояса браузера.
   it('leaves the date to the browser', () => {
     expect(
-      renderToString(<RecordingInfo recording={recording} />),
+      renderToString(<RecordingInfo meetingId="m1" recording={recording} />),
     ).not.toContain('<time');
   });
 });

@@ -33,6 +33,14 @@ async function putDirectly(uploadUrl: string, body: string) {
   );
 }
 
+/** Лежит ли объект, на который вела ссылка загрузки. */
+function findObject(uploadUrl: string) {
+  const [, bucket, ...key] = new URL(uploadUrl).pathname.split('/');
+  return createStorageClient().send(
+    new HeadObjectCommand({ Bucket: bucket, Key: key.join('/') }),
+  );
+}
+
 describe('Recordings (e2e)', () => {
   let app: INestApplication<App>;
 
@@ -70,6 +78,10 @@ describe('Recordings (e2e)', () => {
       get: (meetingId: string) =>
         http()
           .get(`/meetings/${meetingId}/recording`)
+          .set('Authorization', auth),
+      remove: (meetingId: string) =>
+        http()
+          .delete(`/meetings/${meetingId}/recording`)
           .set('Authorization', auth),
     };
   }
@@ -229,14 +241,9 @@ describe('Recordings (e2e)', () => {
 
     await user.confirm(meetingId, first.body.uploadId).expect(404);
     // Старый объект удалён: скачать его по ключу больше нельзя.
-    const [, bucket, ...key] = new URL(first.body.uploadUrl).pathname.split(
-      '/',
-    );
-    await expect(
-      createStorageClient().send(
-        new HeadObjectCommand({ Bucket: bucket, Key: key.join('/') }),
-      ),
-    ).rejects.toMatchObject({ name: 'NotFound' });
+    await expect(findObject(first.body.uploadUrl)).rejects.toMatchObject({
+      name: 'NotFound',
+    });
 
     await transfer(second.body.uploadUrl, '12345');
     await user.confirm(meetingId, second.body.uploadId).expect(200);
@@ -252,28 +259,64 @@ describe('Recordings (e2e)', () => {
     await user.start(meetingId).expect(409);
   });
 
+  it('удаляет запись вместе с объектом и принимает новую загрузку', async () => {
+    const user = await createUser();
+    const meetingId = await user.createMeeting();
+    const started = await user.start(meetingId).expect(201);
+    await transfer(started.body.uploadUrl, '12345');
+    await user.confirm(meetingId, started.body.uploadId).expect(200);
+
+    await user.remove(meetingId).expect(204);
+
+    const res = await user.get(meetingId).expect(200);
+    expect(res.body.recording).toBeNull();
+    await expect(findObject(started.body.uploadUrl)).rejects.toMatchObject({
+      name: 'NotFound',
+    });
+    // Повтор, ответ на который потерялся.
+    await user.remove(meetingId).expect(204);
+    await user.start(meetingId).expect(201);
+  });
+
+  it('удаление не трогает незавершённую загрузку', async () => {
+    const user = await createUser();
+    const meetingId = await user.createMeeting();
+    const started = await user.start(meetingId).expect(201);
+    await transfer(started.body.uploadUrl, '12345');
+
+    await user.remove(meetingId).expect(204);
+
+    await user.confirm(meetingId, started.body.uploadId).expect(200);
+  });
+
   it('чужая встреча даёт тот же 404, что и несуществующая', async () => {
     const owner = await createUser();
     const stranger = await createUser();
     const meetingId = await owner.createMeeting();
     const started = await owner.start(meetingId).expect(201);
+    await transfer(started.body.uploadUrl, '12345');
+    await owner.confirm(meetingId, started.body.uploadId).expect(200);
 
     for (const id of [meetingId, randomUUID()]) {
       for (const res of [
         await stranger.start(id),
         await stranger.confirm(id, started.body.uploadId),
         await stranger.get(id),
+        await stranger.remove(id),
       ]) {
         expect(res.status).toBe(404);
         expect(res.body.message).toBe('Meeting not found');
       }
     }
+    const res = await owner.get(meetingId).expect(200);
+    expect(res.body.recording).not.toBeNull();
   });
 
   it('без токена отвечает 401', async () => {
     const base = `/meetings/${randomUUID()}/recording`;
 
     await http().get(base).expect(401);
+    await http().delete(base).expect(401);
     await http().post(`${base}/uploads`).send(file()).expect(401);
     await http().post(`${base}/uploads/${randomUUID()}/confirm`).expect(401);
   });

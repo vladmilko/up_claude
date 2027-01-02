@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -13,6 +14,7 @@ import { CurrentUser } from '../auth/current-user.decorator.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { meetingIdSchema } from '../meetings/meetings.schemas.js';
 import { ConfirmUploadCommand } from './commands/confirm-upload.command.js';
+import { DeleteRecordingCommand } from './commands/delete-recording.command.js';
 import { StartUploadCommand } from './commands/start-upload.command.js';
 import { GetRecordingQuery } from './queries/get-recording.query.js';
 import {
@@ -35,6 +37,17 @@ export class RecordingsController {
     @Param('meetingId', { schema: meetingIdSchema }) meetingId: string,
   ) {
     return this.queryBus.execute(new GetRecordingQuery(user.id, meetingId));
+  }
+
+  @Delete()
+  @HttpCode(204)
+  remove(
+    @CurrentUser() user: AuthUser,
+    @Param('meetingId', { schema: meetingIdSchema }) meetingId: string,
+  ) {
+    return this.commandBus.execute(
+      new DeleteRecordingCommand(user.id, meetingId),
+    );
   }
 
   @Post('uploads')

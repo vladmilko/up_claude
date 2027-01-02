@@ -110,6 +110,47 @@ test('предлагает скачать запись, которую брау�
   await expect(page.getByRole('link', { name: 'Скачать' })).toBeVisible();
 });
 
+test('удаляет запись после подтверждения и принимает новую', async ({
+  page,
+  request,
+}) => {
+  await openMeeting(page, await createUserWithMeeting(request));
+  const input = page.getByLabel('Файл записи');
+  const wav = { name: 'Планёрка.wav', mimeType: 'audio/wav' };
+  await input.setInputFiles({ ...wav, buffer: silentWav() });
+  const link = page.getByRole('link', { name: 'Скачать' });
+  const url = (await link.getAttribute('href'))!;
+
+  const remove = page.getByRole('button', { name: 'Удалить запись' });
+  const dialog = page.getByRole('alertdialog');
+  await remove.click();
+  await dialog.getByRole('button', { name: 'Отмена' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(remove).toBeFocused();
+  // Без подтверждения запись цела.
+  await page.reload();
+  await expect(link).toBeVisible();
+  expect((await request.get(url)).status()).toBe(200);
+
+  await remove.click();
+  await dialog.getByRole('button', { name: 'Удалить', exact: true }).click();
+  await expect(input).toBeVisible();
+  await expect(link).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: 'Запись встречи' }),
+  ).toBeFocused();
+  expect((await request.get(url)).status()).toBe(404);
+
+  await input.setInputFiles({
+    ...wav,
+    name: 'Новая.wav',
+    buffer: silentWav(),
+  });
+  await expect(
+    page.getByRole('region', { name: 'Запись встречи' }).getByText('Новая.wav'),
+  ).toBeVisible();
+});
+
 test('отклоняет неподходящий файл до передачи', async ({ page, request }) => {
   await openMeeting(page, await createUserWithMeeting(request));
   const transfers: string[] = [];
@@ -159,4 +200,38 @@ test('отменяет загрузку и сразу принимает фай�
       .getByRole('region', { name: 'Запись встречи' })
       .getByText('Планёрка.wav'),
   ).toBeVisible();
+});
+
+test('показывает, что запись удалена, даже если ответ потерялся', async ({
+  page,
+  request,
+}) => {
+  const user = await createUserWithMeeting(request);
+  await openMeeting(page, user);
+  await page.getByLabel('Файл записи').setInputFiles({
+    name: 'Планёрка.wav',
+    mimeType: 'audio/wav',
+    buffer: silentWav(),
+  });
+  await page.getByRole('button', { name: 'Удалить запись' }).click();
+  // Server Action выполняется, но ответ до браузера не доходит.
+  await page.route(
+    (url) => url.pathname === `/meetings/${user.meeting.id}`,
+    async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      await route.fetch();
+      await route.abort();
+    },
+  );
+
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Удалить', exact: true })
+    .click();
+
+  await expect(page.getByLabel('Файл записи')).toBeVisible();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: 'Запись встречи' }),
+  ).toBeFocused();
 });

@@ -21,6 +21,7 @@ vi.mock('@/lib/recordings', () => ({ fetchRecording: vi.fn() }));
 vi.mock('./actions', () => ({
   startUpload: vi.fn(),
   confirmUpload: vi.fn(),
+  deleteRecording: vi.fn(),
 }));
 vi.mock('@/lib/session', () => ({ readToken: vi.fn() }));
 
