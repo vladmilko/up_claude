@@ -79,7 +79,12 @@ describe('Recordings (e2e)', () => {
         http()
           .get(`/meetings/${meetingId}/recording`)
           .set('Authorization', auth),
-      remove: (meetingId: string) =>
+      remove: (meetingId: string, recordingId: string) =>
+        http()
+          .delete(`/meetings/${meetingId}/recording`)
+          .query({ recordingId })
+          .set('Authorization', auth),
+      removeUnnamed: (meetingId: string) =>
         http()
           .delete(`/meetings/${meetingId}/recording`)
           .set('Authorization', auth),
@@ -110,6 +115,7 @@ describe('Recordings (e2e)', () => {
       .expect(200);
 
     const recording = {
+      id: started.body.uploadId,
       fileName: 'Планёрка.mp3',
       contentType: 'audio/mpeg',
       size: 5,
@@ -266,7 +272,7 @@ describe('Recordings (e2e)', () => {
     await transfer(started.body.uploadUrl, '12345');
     await user.confirm(meetingId, started.body.uploadId).expect(200);
 
-    await user.remove(meetingId).expect(204);
+    await user.remove(meetingId, started.body.uploadId).expect(204);
 
     const res = await user.get(meetingId).expect(200);
     expect(res.body.recording).toBeNull();
@@ -274,8 +280,37 @@ describe('Recordings (e2e)', () => {
       name: 'NotFound',
     });
     // Повтор, ответ на который потерялся.
-    await user.remove(meetingId).expect(204);
+    await user.remove(meetingId, started.body.uploadId).expect(204);
     await user.start(meetingId).expect(201);
+  });
+
+  it('удаление с идентификатором прежней записи не трогает новую', async () => {
+    const user = await createUser();
+    const meetingId = await user.createMeeting();
+    const first = await user.start(meetingId).expect(201);
+    await transfer(first.body.uploadUrl, '12345');
+    await user.confirm(meetingId, first.body.uploadId).expect(200);
+    await user.remove(meetingId, first.body.uploadId).expect(204);
+    const second = await user.start(meetingId).expect(201);
+    await transfer(second.body.uploadUrl, '12345');
+    await user.confirm(meetingId, second.body.uploadId).expect(200);
+
+    const res = await user.remove(meetingId, first.body.uploadId).expect(409);
+
+    expect(res.body.message).toBe('Recording has been replaced');
+    const { body } = await user.get(meetingId).expect(200);
+    expect(body.recording.id).toBe(second.body.uploadId);
+    await expect(findObject(second.body.uploadUrl)).resolves.toMatchObject({
+      ContentLength: 5,
+    });
+  });
+
+  it('не удаляет запись, которую не назвали', async () => {
+    const user = await createUser();
+    const meetingId = await user.createMeeting();
+
+    await user.removeUnnamed(meetingId).expect(400);
+    await user.remove(meetingId, 'latest').expect(400);
   });
 
   it('удаление не трогает незавершённую загрузку', async () => {
@@ -284,7 +319,7 @@ describe('Recordings (e2e)', () => {
     const started = await user.start(meetingId).expect(201);
     await transfer(started.body.uploadUrl, '12345');
 
-    await user.remove(meetingId).expect(204);
+    await user.remove(meetingId, started.body.uploadId).expect(204);
 
     await user.confirm(meetingId, started.body.uploadId).expect(200);
   });
@@ -302,7 +337,7 @@ describe('Recordings (e2e)', () => {
         await stranger.start(id),
         await stranger.confirm(id, started.body.uploadId),
         await stranger.get(id),
-        await stranger.remove(id),
+        await stranger.remove(id, started.body.uploadId),
       ]) {
         expect(res.status).toBe(404);
         expect(res.body.message).toBe('Meeting not found');
@@ -316,7 +351,7 @@ describe('Recordings (e2e)', () => {
     const base = `/meetings/${randomUUID()}/recording`;
 
     await http().get(base).expect(401);
-    await http().delete(base).expect(401);
+    await http().delete(`${base}?recordingId=${randomUUID()}`).expect(401);
     await http().post(`${base}/uploads`).send(file()).expect(401);
     await http().post(`${base}/uploads/${randomUUID()}/confirm`).expect(401);
   });

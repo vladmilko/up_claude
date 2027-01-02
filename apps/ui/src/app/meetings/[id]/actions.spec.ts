@@ -119,9 +119,11 @@ describe('deleteRecording', () => {
   it('deletes the recording of the meeting', async () => {
     respond(status(204));
 
-    await expect(deleteRecording('m/1')).resolves.toEqual({ deleted: true });
+    await expect(deleteRecording('m/1', 'r&1')).resolves.toEqual({
+      deleted: true,
+    });
     expect(fetch).toHaveBeenCalledWith(
-      'http://backend/meetings/m%2F1/recording',
+      'http://backend/meetings/m%2F1/recording?recordingId=r%261',
       expect.objectContaining({ method: 'DELETE' }),
     );
   });
@@ -132,14 +134,24 @@ describe('deleteRecording', () => {
   ])('explains status %i', async (code, message) => {
     respond(status(code));
 
-    await expect(deleteRecording('1')).resolves.toEqual({
+    await expect(deleteRecording('1', 'r')).resolves.toEqual({
       error: expect.stringMatching(message),
+    });
+  });
+
+  it('reports a recording that has been replaced', async () => {
+    respond(status(409));
+
+    await expect(deleteRecording('1', 'r')).resolves.toEqual({
+      replaced: true,
     });
   });
 
   it('reports a rejected token', async () => {
     respond(status(401));
 
-    await expect(deleteRecording('1')).resolves.toEqual({ unauthorized: true });
+    await expect(deleteRecording('1', 'r')).resolves.toEqual({
+      unauthorized: true,
+    });
   });
 });

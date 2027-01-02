@@ -37,6 +37,7 @@ describe('ConfirmUploadHandler', () => {
 
   it('подтверждает объект заявленного размера', async () => {
     await expect(confirm()).resolves.toEqual({
+      id: 'upload-1',
       ...file,
       uploadedAt: expect.any(Date),
     });
@@ -54,7 +55,11 @@ describe('ConfirmUploadHandler', () => {
     const uploadedAt = new Date('2026-06-10T12:00Z');
     recording.findFirst.mockResolvedValue({ ...attempt, uploadedAt });
 
-    await expect(confirm()).resolves.toEqual({ ...file, uploadedAt });
+    await expect(confirm()).resolves.toEqual({
+      id: 'upload-1',
+      ...file,
+      uploadedAt,
+    });
     expect(recording.updateMany).not.toHaveBeenCalled();
   });
 

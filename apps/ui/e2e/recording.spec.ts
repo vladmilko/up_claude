@@ -1,7 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { createUserWithMeeting } from './api';
-import { openMeeting, recordVideo, silentWav, storage } from './recording';
+import {
+  openMeeting,
+  recordVideo,
+  replaceRecording,
+  silentWav,
+  storage,
+} from './recording';
 
 test('загружает запись встречи напрямую в хранилище', async ({
   page,
@@ -234,4 +240,35 @@ test('показывает, что запись удалена, даже есл�
   await expect(
     page.getByRole('heading', { name: 'Запись встречи' }),
   ).toBeFocused();
+});
+
+test('не удаляет запись, загруженную взамен показанной', async ({
+  page,
+  request,
+}) => {
+  const user = await createUserWithMeeting(request);
+  await openMeeting(page, user);
+  await page.getByLabel('Файл записи').setInputFiles({
+    name: 'Старая.wav',
+    mimeType: 'audio/wav',
+    buffer: silentWav(),
+  });
+  await page.getByRole('button', { name: 'Удалить запись' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Старая.wav');
+
+  await replaceRecording(page, user.meeting.id, 'Новая.wav');
+
+  await dialog.getByRole('button', { name: 'Удалить', exact: true }).click();
+
+  await expect(dialog).toHaveCount(0);
+  const section = page.getByRole('region', { name: 'Запись встречи' });
+  await expect(section.getByRole('alert')).toContainText('Запись заменили');
+  await expect(section.getByText('Новая.wav')).toBeVisible();
+  await expect(section.getByText('Старая.wav')).toHaveCount(0);
+  // Запись цела, а не только показана.
+  const url = await section
+    .getByRole('link', { name: 'Скачать' })
+    .getAttribute('href');
+  expect((await request.get(url!)).status()).toBe(200);
 });

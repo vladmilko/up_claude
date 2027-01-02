@@ -27,5 +27,7 @@ export const startUploadSchema = z.object({
 });
 
 export const uploadIdSchema = z.uuid();
+// Запись получает id попытки загрузки, которой она стала.
+export const recordingIdSchema = z.uuid();
 
 export type StartUploadDto = z.infer<typeof startUploadSchema>;

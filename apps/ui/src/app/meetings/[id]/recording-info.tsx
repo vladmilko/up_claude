@@ -1,6 +1,7 @@
 'use client';
 
-import { buttonVariants } from '@heroui/react';
+import { Alert, buttonVariants } from '@heroui/react';
+import { useLayoutEffect, useState } from 'react';
 import { formatSize } from '@/lib/recording-file';
 import type { PlayableRecording } from '@/lib/recordings';
 import { DeleteRecording } from './delete-recording';
@@ -24,9 +25,26 @@ export function RecordingInfo({
 }) {
   // Дата — в часовом поясе браузера: сервер его не знает.
   const isClient = useIsClient();
+  const [replacedId, setReplacedId] = useState<string | null>(null);
+  // Покинутая страница сохраняет состояние: при возврате объяснять уже нечего.
+  useLayoutEffect(() => () => setReplacedId(null), []);
+  // Пока страница не перечиталась, ниже ещё прежняя запись.
+  const replaced = replacedId !== null && replacedId !== recording.id;
 
   return (
     <div className="flex w-full flex-col items-start gap-3">
+      {replaced ? (
+        <Alert status="warning" role="alert">
+          <Alert.Indicator />
+          <Alert.Content>
+            <Alert.Title>Запись заменили</Alert.Title>
+            <Alert.Description>
+              Пока страница была открыта, вместо прежней записи загрузили
+              другую. Она показана ниже и не удалена.
+            </Alert.Description>
+          </Alert.Content>
+        </Alert>
+      ) : null}
       <div className="flex flex-col gap-1">
         <p className="font-medium wrap-anywhere">{recording.fileName}</p>
         <p className="min-h-5 text-sm text-muted tabular-nums">
@@ -56,7 +74,12 @@ export function RecordingInfo({
         >
           Скачать
         </a>
-        <DeleteRecording meetingId={meetingId} fileName={recording.fileName} />
+        <DeleteRecording
+          meetingId={meetingId}
+          recordingId={recording.id}
+          fileName={recording.fileName}
+          onReplaced={setReplacedId}
+        />
       </div>
     </div>
   );

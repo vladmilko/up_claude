@@ -20,6 +20,28 @@ export async function openMeeting(
   await expect(page).toHaveURL(`/meetings/${meeting.id}`);
 }
 
+/** Во второй вкладке запись встречи удаляют и загружают другую. */
+export async function replaceRecording(
+  page: Page,
+  meetingId: string,
+  name: string,
+) {
+  const other = await page.context().newPage();
+  await other.goto(`/meetings/${meetingId}`);
+  // Действия до гидратации теряются.
+  await other.waitForLoadState('networkidle');
+  await other.getByRole('button', { name: 'Удалить запись' }).click();
+  await other
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Удалить', exact: true })
+    .click();
+  await other
+    .getByLabel('Файл записи')
+    .setInputFiles({ name, mimeType: 'audio/wav', buffer: silentWav() });
+  await expect(other.getByRole('link', { name: 'Скачать' })).toBeVisible();
+  await other.close();
+}
+
 /** Настоящий WAV из тишины: 8 кГц, 8 бит, моно — 8000 байт в секунду. */
 export function silentWav(samples = 980) {
   const wav = Buffer.alloc(44 + samples, 128);

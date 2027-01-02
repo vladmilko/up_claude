@@ -1,5 +1,7 @@
 /** Подтверждённая запись встречи в том виде, в каком её получает клиент. */
 export interface Recording {
+  /** Называет запись при удалении: взамен неё могли загрузить другую. */
+  id: string;
   fileName: string;
   contentType: string;
   size: number;

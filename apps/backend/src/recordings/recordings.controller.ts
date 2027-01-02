@@ -6,6 +6,7 @@ import {
   HttpCode,
   Param,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
@@ -18,6 +19,7 @@ import { DeleteRecordingCommand } from './commands/delete-recording.command.js';
 import { StartUploadCommand } from './commands/start-upload.command.js';
 import { GetRecordingQuery } from './queries/get-recording.query.js';
 import {
+  recordingIdSchema,
   startUploadSchema,
   uploadIdSchema,
   type StartUploadDto,
@@ -44,9 +46,10 @@ export class RecordingsController {
   remove(
     @CurrentUser() user: AuthUser,
     @Param('meetingId', { schema: meetingIdSchema }) meetingId: string,
+    @Query('recordingId', { schema: recordingIdSchema }) recordingId: string,
   ) {
     return this.commandBus.execute(
-      new DeleteRecordingCommand(user.id, meetingId),
+      new DeleteRecordingCommand(user.id, meetingId, recordingId),
     );
   }
 
