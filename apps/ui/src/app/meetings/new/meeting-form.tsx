@@ -38,6 +38,8 @@ const EMPTY: Values = {
   endsAt: '',
 };
 
+const isReadable = (value: string) => !Number.isNaN(Date.parse(value));
+
 function validate({ title, description, startsAt, endsAt }: Values) {
   const errors: Partial<Values> = {};
   if (!title.trim()) errors.title = 'Введите название';
@@ -48,7 +50,9 @@ function validate({ title, description, startsAt, endsAt }: Values) {
     errors.description = `Не длиннее ${DESCRIPTION_LIMIT} символов`;
   }
   if (!startsAt) errors.startsAt = 'Укажите начало';
+  else if (!isReadable(startsAt)) errors.startsAt = 'Проверьте дату';
   if (!endsAt) errors.endsAt = 'Укажите окончание';
+  else if (!isReadable(endsAt)) errors.endsAt = 'Проверьте дату';
   else if (startsAt && new Date(endsAt) <= new Date(startsAt)) {
     errors.endsAt = 'Окончание должно быть позже начала';
   }

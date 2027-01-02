@@ -58,6 +58,17 @@ describe('createMeeting', () => {
     );
   });
 
+  // Браузер передаёт переносы как CRLF: иначе предел длины у backend другой.
+  it('restores the line breaks of the description', async () => {
+    await expect(submit({ description: 'а\r\nб\r\nв' })).rejects.toThrow(
+      'redirect',
+    );
+
+    expect(vi.mocked(requestBackend).mock.calls[0][2]?.body).toMatchObject({
+      description: 'а\nб\nв',
+    });
+  });
+
   // Server Action можно вызвать и мимо формы: проверит backend.
   it('sends missing fields as empty', async () => {
     await expect(createMeeting({}, new FormData())).rejects.toThrow('redirect');

@@ -59,6 +59,19 @@ describe('MeetingForm', () => {
     expect(screen.queryByText('Окончание должно быть позже начала')).toBeNull();
   });
 
+  // Поле принимает и пятизначный год, а `Date` такую строку не читает.
+  it('rejects a date it cannot read', async () => {
+    const { user, title, startsAt, endsAt, submit } = setup();
+
+    enter(title, 'Планёрка');
+    enter(startsAt, '20270-01-10T10:00');
+    enter(endsAt, '20270-01-10T11:00');
+    await user.click(submit);
+
+    expect(screen.getAllByText('Проверьте дату')).toHaveLength(2);
+    expect(createMeeting).not.toHaveBeenCalled();
+  });
+
   it('limits the length of the title and the description', async () => {
     const { user, title, description, submit } = setup();
 

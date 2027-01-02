@@ -25,7 +25,8 @@ export async function createMeeting(
     method: 'POST',
     body: {
       title: field('title').trim(),
-      description: field('description') || undefined,
+      // Форма передаёт переносы как CRLF, а предел длины считает по LF.
+      description: field('description').replace(/\r\n/g, '\n') || undefined,
       startsAt: field('startsAt'),
       endsAt: field('endsAt'),
     },
