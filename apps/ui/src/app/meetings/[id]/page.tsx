@@ -7,7 +7,7 @@ import { fetchRecording } from '@/lib/recordings';
 import { readToken } from '@/lib/session';
 import { MeetingTime } from '../../meeting-time';
 import { RetryButton } from '../../retry-button';
-import { MeetingShell, SHELL_CLASS } from './meeting-shell';
+import { MeetingShell, SHELL_CLASS } from '../meeting-shell';
 import { RecordingSection } from './recording-section';
 
 export const metadata: Metadata = {

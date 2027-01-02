@@ -12,11 +12,9 @@ export interface Meeting {
 export interface MeetingGroups {
   /** Ещё не закончившиеся, ближайшие первыми. */
   current: (Meeting & { isOngoing: boolean })[];
-  /** Три последние прошедшие, самая свежая первой. */
-  recent: Meeting[];
+  /** Прошедшие, самая свежая первой. */
+  past: Meeting[];
 }
-
-const RECENT_LIMIT = 3;
 
 export async function fetchMeeting(
   token: string,
@@ -60,9 +58,8 @@ export async function fetchMeetings(
         ...meeting,
         isOngoing: Date.parse(meeting.startsAt) <= now,
       })),
-    recent: meetings
+    past: meetings
       .filter(hasEnded)
-      .sort((a, b) => Date.parse(b.endsAt) - Date.parse(a.endsAt))
-      .slice(0, RECENT_LIMIT),
+      .sort((a, b) => Date.parse(b.endsAt) - Date.parse(a.endsAt)),
   };
 }

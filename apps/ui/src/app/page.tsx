@@ -1,5 +1,6 @@
-import { Skeleton } from '@heroui/react';
+import { buttonVariants, Skeleton } from '@heroui/react';
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { Suspense } from 'react';
 import { fetchMeetings } from '@/lib/meetings';
@@ -11,6 +12,8 @@ import { RetryButton } from './retry-button';
 export const metadata: Metadata = {
   title: 'Мои встречи',
 };
+
+const RECENT_LIMIT = 3;
 
 export default function HomePage() {
   return (
@@ -43,9 +46,17 @@ async function Dashboard() {
       </header>
 
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-12 px-6 py-10">
-        <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">
-          Мои встречи
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h1 className="font-display text-3xl font-medium tracking-tight sm:text-4xl">
+            Мои встречи
+          </h1>
+          <Link
+            href="/meetings/new"
+            className={buttonVariants({ className: 'min-h-11' })}
+          >
+            Создать встречу
+          </Link>
+        </div>
 
         {meetings === 'unavailable' ? (
           <div role="alert" className="flex flex-col items-start gap-4">
@@ -81,7 +92,7 @@ async function Dashboard() {
               )}
             </section>
 
-            {meetings.recent.length > 0 ? (
+            {meetings.past.length > 0 ? (
               <section
                 aria-labelledby="recent-heading"
                 className="flex flex-col gap-4"
@@ -90,12 +101,18 @@ async function Dashboard() {
                   Последние прошедшие
                 </h2>
                 <ul className="flex flex-col gap-3">
-                  {meetings.recent.map((meeting) => (
+                  {meetings.past.slice(0, RECENT_LIMIT).map((meeting) => (
                     <li key={meeting.id}>
                       <MeetingCard meeting={meeting} />
                     </li>
                   ))}
                 </ul>
+                <Link
+                  href="/meetings/past"
+                  className="inline-flex min-h-11 items-center self-start text-muted underline underline-offset-4 hover:text-foreground"
+                >
+                  Все прошедшие встречи
+                </Link>
               </section>
             ) : null}
           </>

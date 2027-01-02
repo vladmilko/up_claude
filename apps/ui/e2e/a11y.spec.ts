@@ -48,6 +48,11 @@ test('вход и регистрация доступны', async ({ page, reque
   await page.getByRole('link', { name: 'На главную' }).click();
   await expect(page.getByRole('heading', { name: 'Текущие' })).toBeVisible();
   await expectAccessible(page, 'главная без встреч');
+  await page.goto('/meetings/past');
+  await expect(
+    page.getByRole('heading', { name: 'Прошедшие встречи' }),
+  ).toBeVisible();
+  await expectAccessible(page, 'прошедших встреч нет');
 });
 
 test('страницы встреч и загрузка записи доступны', async ({
@@ -156,6 +161,23 @@ test('страницы встреч и загрузка записи досту�
     page.getByRole('link', { name: user.meeting.title }),
   ).toBeVisible();
   await expectAccessible(page, 'главная со встречей');
+
+  await page.goto('/meetings/past');
+  await expect(
+    page.getByRole('link', { name: 'Прошедшая встреча' }),
+  ).toBeVisible();
+  await expectAccessible(page, 'все прошедшие встречи');
+
+  await page.goto('/meetings/new');
+  await expect(page.getByLabel('Название')).toBeVisible();
+  await expectAccessible(page, 'новая встреча');
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'Создать встречу' }).click();
+  await expect(page.getByLabel('Название')).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+  await expectAccessible(page, 'новая встреча с ошибками');
 
   await page.goto('/meetings/00000000-0000-0000-0000-000000000000');
   await expect(
