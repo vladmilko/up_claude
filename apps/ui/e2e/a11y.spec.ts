@@ -115,6 +115,9 @@ test('страницы встреч и загрузка записи досту�
   const dialog = page.getByRole('alertdialog');
   await expect(dialog).toBeVisible();
   await expectAccessible(page, 'подтверждение удаления');
+  // У сплошной кнопки под курсором другой фон.
+  await dialog.getByRole('button', { name: 'Удалить', exact: true }).hover();
+  await expectAccessible(page, 'кнопка удаления под курсором');
   // Server Action задерживается, затем обрывается: запись остаётся.
   let abortDeletion = () => {};
   await page.route(action, async (sent) => {

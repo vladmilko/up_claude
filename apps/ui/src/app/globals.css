@@ -31,6 +31,8 @@ body {
 
 [data-theme='dark'] {
   --danger: oklch(0.67 0.19 25);
+  /* Белый на осветлённом --danger не читается: на сплошной заливке текст тёмный */
+  --danger-foreground: oklch(0.18 0.02 25);
   /* У кнопок secondary в тёмной теме HeroUI контраст чуть ниже 4.5:1 */
   --accent-soft-foreground: color-mix(
     in oklab,
