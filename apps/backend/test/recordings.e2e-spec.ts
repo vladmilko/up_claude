@@ -21,7 +21,7 @@ const file = (override: object = {}) => ({
 const transfer = (url: string, body: string, contentType = 'audio/mpeg') =>
   fetch(url, {
     method: 'PUT',
-    headers: { 'content-type': contentType },
+    headers: { 'content-type': contentType, 'if-none-match': '*' },
     body,
   });
 
@@ -213,6 +213,43 @@ describe('Recordings (e2e)', () => {
     const started = await user.start(meetingId).expect(201);
 
     const res = await transfer(started.body.uploadUrl, '123456789');
+
+    expect(res.status).toBe(403);
+    await user.confirm(meetingId, started.body.uploadId).expect(409);
+  });
+
+  it('по старой ссылке подтверждённую запись не переписать', async () => {
+    const user = await createUser();
+    const meetingId = await user.createMeeting();
+    const started = await user.start(meetingId).expect(201);
+    await transfer(started.body.uploadUrl, '12345');
+    await user.confirm(meetingId, started.body.uploadId).expect(200);
+
+    // Тот же тип и размер: различить может только условие на занятый ключ.
+    const res = await transfer(started.body.uploadUrl, '54321');
+
+    expect(res.status).toBe(412);
+    // Без заголовка, который защищает объект, подпись не сходится.
+    const bare = await fetch(started.body.uploadUrl, {
+      method: 'PUT',
+      headers: { 'content-type': 'audio/mpeg' },
+      body: '54321',
+    });
+    expect(bare.status).toBe(403);
+    const { recording } = (await user.get(meetingId).expect(200)).body;
+    expect(await (await fetch(recording.playbackUrl)).text()).toBe('12345');
+  });
+
+  it('хранилище не принимает PUT по ссылке без If-None-Match', async () => {
+    const user = await createUser();
+    const meetingId = await user.createMeeting();
+    const started = await user.start(meetingId).expect(201);
+
+    const res = await fetch(started.body.uploadUrl, {
+      method: 'PUT',
+      headers: { 'content-type': 'audio/mpeg' },
+      body: '12345',
+    });
 
     expect(res.status).toBe(403);
     await user.confirm(meetingId, started.body.uploadId).expect(409);

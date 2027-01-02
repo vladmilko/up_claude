@@ -38,7 +38,10 @@ export class RecordingStorage implements OnModuleDestroy {
     });
   }
 
-  /** Ссылка на PUT файла ровно этих типа и размера: иначе подпись не сойдётся. */
+  /**
+   * Ссылка на PUT файла ровно этих типа и размера и только в свободный ключ
+   * (`If-None-Match: *`): иначе подпись не сойдётся. См. ADR 0002.
+   */
   createUploadUrl(
     key: string,
     contentType: string,
@@ -51,10 +54,15 @@ export class RecordingStorage implements OnModuleDestroy {
         Key: key,
         ContentType: contentType,
         ContentLength: size,
+        IfNoneMatch: '*',
       }),
       {
         expiresIn: UPLOAD_URL_TTL_SECONDS,
-        signableHeaders: new Set(['content-type', 'content-length']),
+        signableHeaders: new Set([
+          'content-type',
+          'content-length',
+          'if-none-match',
+        ]),
       },
     );
   }
