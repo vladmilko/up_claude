@@ -1,6 +1,7 @@
 import {
   DeleteObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   NotFound,
   S3Client,
 } from '@aws-sdk/client-s3';
@@ -90,6 +91,37 @@ describe('RecordingStorage', () => {
     send.mockRejectedValue(new Error('down'));
 
     await expect(storage.findSize('a')).rejects.toThrow('down');
+  });
+
+  it('перечисляет ключи бакета по страницам', async () => {
+    send
+      .mockResolvedValueOnce({
+        Contents: [{ Key: 'a' }, { Key: 'b' }],
+        NextContinuationToken: 'next',
+      })
+      .mockResolvedValueOnce({ Contents: [{ Key: 'c' }] });
+
+    const pages: string[][] = [];
+    for await (const page of storage.listKeys()) pages.push(page);
+
+    expect(pages).toEqual([['a', 'b'], ['c']]);
+    const [first, second] = send.mock.calls.map(
+      ([command]) => (command as ListObjectsV2Command).input,
+    );
+    expect(first).toEqual({ Bucket: 'recordings' });
+    expect(second).toEqual({
+      Bucket: 'recordings',
+      ContinuationToken: 'next',
+    });
+  });
+
+  it('в пустом бакете ключей нет', async () => {
+    send.mockResolvedValue({});
+
+    const pages: string[][] = [];
+    for await (const page of storage.listKeys()) pages.push(page);
+
+    expect(pages).toEqual([[]]);
   });
 
   it('удаляет объект', async () => {

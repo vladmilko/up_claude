@@ -40,6 +40,7 @@ export default defineConfig({
         'src/**/*.spec.ts',
         'src/**/*.module.ts',
         'src/main.ts',
+        'src/cleanup.ts',
       ],
       thresholds: { 100: true },
     },
