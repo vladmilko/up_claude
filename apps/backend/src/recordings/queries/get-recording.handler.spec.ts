@@ -39,6 +39,7 @@ describe('GetRecordingHandler', () => {
 
     await expect(get()).resolves.toEqual({
       recording: {
+        id: 'upload-1',
         fileName: 'a.mp3',
         contentType: 'audio/mpeg',
         size: 5,

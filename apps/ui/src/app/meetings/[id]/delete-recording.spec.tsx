@@ -8,11 +8,14 @@ const router = vi.hoisted(() => ({ refresh: vi.fn(), replace: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
 vi.mock('./actions', () => ({ deleteRecording: vi.fn() }));
 
+const onReplaced = vi.fn();
+const props = { meetingId: 'm1', recordingId: 'r1', onReplaced };
+
 const dialog = () => screen.queryByRole('alertdialog');
 const button = (name: string) => screen.getByRole('button', { name });
 
 async function open() {
-  render(<DeleteRecording meetingId="m1" fileName="Планёрка.mp3" />);
+  render(<DeleteRecording {...props} fileName="Планёрка.mp3" />);
   await userEvent.click(button('Удалить запись'));
 }
 
@@ -46,7 +49,7 @@ describe('DeleteRecording', () => {
 
     await userEvent.click(button('Удалить'));
 
-    expect(deleteRecording).toHaveBeenCalledWith('m1');
+    expect(deleteRecording).toHaveBeenCalledWith('m1', 'r1');
     expect(router.refresh).toHaveBeenCalled();
     expect(dialog()).toBeNull();
   });
@@ -76,9 +79,7 @@ describe('DeleteRecording', () => {
     const section = (withRecording: boolean) => (
       <section>
         <h2 tabIndex={-1}>Запись встречи</h2>
-        {withRecording ? (
-          <DeleteRecording meetingId="m1" fileName="a.mp3" />
-        ) : null}
+        {withRecording ? <DeleteRecording {...props} fileName="a.mp3" /> : null}
       </section>
     );
     const { rerender } = render(section(true));
@@ -97,9 +98,7 @@ describe('DeleteRecording', () => {
     const section = (withRecording: boolean) => (
       <section>
         <h2 tabIndex={-1}>Запись встречи</h2>
-        {withRecording ? (
-          <DeleteRecording meetingId="m1" fileName="a.mp3" />
-        ) : null}
+        {withRecording ? <DeleteRecording {...props} fileName="a.mp3" /> : null}
       </section>
     );
     const { rerender } = render(section(true));
@@ -122,7 +121,7 @@ describe('DeleteRecording', () => {
     const heading = screen.getByRole('heading');
     container.setAttribute('inert', '');
     const focus = vi.spyOn(heading, 'focus');
-    const dialogTree = render(<DeleteRecording meetingId="m1" fileName="a" />, {
+    const dialogTree = render(<DeleteRecording {...props} fileName="a" />, {
       container: heading.parentElement!.appendChild(
         document.createElement('div'),
       ),
@@ -145,7 +144,7 @@ describe('DeleteRecording', () => {
     const { unmount } = render(
       <section>
         <h2 tabIndex={-1}>Запись встречи</h2>
-        <DeleteRecording meetingId="m1" fileName="a.mp3" />
+        <DeleteRecording {...props} fileName="a.mp3" />
       </section>,
     );
     const focus = vi.spyOn(screen.getByRole('heading'), 'focus');
@@ -186,6 +185,37 @@ describe('DeleteRecording', () => {
     await userEvent.click(button('Удалить запись'));
 
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('closes the dialog and reports a replaced recording', async () => {
+    vi.mocked(deleteRecording).mockResolvedValue({ replaced: true });
+    await open();
+
+    await userEvent.click(button('Удалить'));
+
+    expect(dialog()).toBeNull();
+    expect(onReplaced).toHaveBeenLastCalledWith('r1');
+    expect(router.refresh).toHaveBeenCalled();
+
+    // Новая попытка начинается без старого объяснения.
+    await userEvent.click(button('Удалить запись'));
+    expect(onReplaced).toHaveBeenLastCalledWith(null);
+  });
+
+  // Страницу перечитывают и после отказа, а диалог остаётся открытым.
+  it('keeps to the recording it was opened for', async () => {
+    const { rerender } = render(
+      <DeleteRecording {...props} fileName="Старая.mp3" />,
+    );
+    await userEvent.click(button('Удалить запись'));
+
+    rerender(
+      <DeleteRecording {...props} recordingId="r2" fileName="Новая.mp3" />,
+    );
+
+    expect(dialog()?.textContent).toContain('Старая.mp3');
+    await userEvent.click(button('Удалить'));
+    expect(deleteRecording).toHaveBeenCalledWith('m1', 'r1');
   });
 
   it('leads to the login when the token is rejected', async () => {

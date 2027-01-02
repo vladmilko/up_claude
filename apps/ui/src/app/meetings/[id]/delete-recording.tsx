@@ -15,13 +15,20 @@ function focusWhenReachable(element: Element & HTMLOrSVGElement) {
 
 export function DeleteRecording({
   meetingId,
+  recordingId,
   fileName,
+  onReplaced,
 }: {
   meetingId: string;
+  recordingId: string;
   fileName: string;
+  /** Получает `id` записи, которую заменили, или `null` перед новой попыткой. */
+  onReplaced: (replacedId: string | null) => void;
 }) {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
+  // Запись, о которой спрашивает диалог: страница под ним может перечитаться.
+  const [target, setTarget] = useState({ recordingId, fileName });
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -42,13 +49,19 @@ export function DeleteRecording({
     setError(null);
   }
 
+  function openConfirmation() {
+    setTarget({ recordingId, fileName });
+    onReplaced(null);
+    handleOpenChange(true);
+  }
+
   async function remove() {
     requestedRef.current = true;
     setIsDeleting(true);
     setError(null);
-    const result = await deleteRecording(meetingId).catch(() => ({
-      error: 'Сервис временно недоступен. Попробуйте ещё раз.',
-    }));
+    const result = await deleteRecording(meetingId, target.recordingId).catch(
+      () => ({ error: 'Сервис временно недоступен. Попробуйте ещё раз.' }),
+    );
     setIsDeleting(false);
 
     if ('unauthorized' in result) {
@@ -57,6 +70,11 @@ export function DeleteRecording({
     }
     if ('error' in result) setError(result.error);
     else setIsOpen(false);
+    if ('replaced' in result) {
+      // Ничего не удалено: фокус уводить не нужно.
+      requestedRef.current = false;
+      onReplaced(target.recordingId);
+    }
     // И после отказа: запись могли удалить, а ответ — потеряться.
     router.refresh();
   }
@@ -67,7 +85,7 @@ export function DeleteRecording({
         ref={triggerRef}
         variant="danger-soft"
         className="min-h-11"
-        onPress={() => handleOpenChange(true)}
+        onPress={openConfirmation}
       >
         Удалить запись
       </Button>
@@ -84,8 +102,8 @@ export function DeleteRecording({
             </AlertDialog.Header>
             <AlertDialog.Body>
               <p className="wrap-anywhere">
-                Файл «{fileName}» будет удалён навсегда. После этого можно
-                загрузить новый.
+                Файл «{target.fileName}» будет удалён навсегда. После этого
+                можно загрузить новый.
               </p>
               {error ? (
                 <Alert status="danger" role="alert" className="mt-3">

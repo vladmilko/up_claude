@@ -28,10 +28,10 @@ describe('RecordingsController', () => {
   });
 
   it('удаляет запись через CommandBus', () => {
-    void controller.remove(user, 'meeting-1');
+    void controller.remove(user, 'meeting-1', 'upload-1');
 
     expect(commandBus.execute).toHaveBeenCalledWith(
-      new DeleteRecordingCommand('user-1', 'meeting-1'),
+      new DeleteRecordingCommand('user-1', 'meeting-1', 'upload-1'),
     );
   });
 

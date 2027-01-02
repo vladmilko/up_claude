@@ -129,6 +129,7 @@ describe('MeetingPage', () => {
   it('shows the uploaded recording instead of the upload', async () => {
     vi.mocked(fetchRecording).mockResolvedValue({
       recording: {
+        id: 'r1',
         fileName: 'Планёрка.mp3',
         contentType: 'audio/mpeg',
         size: 5,

@@ -2,6 +2,8 @@ import 'server-only';
 import { requestBackend } from './backend';
 
 export interface Recording {
+  /** Называет запись при удалении. */
+  id: string;
   fileName: string;
   contentType: string;
   size: number;

@@ -1,7 +1,13 @@
 import { expect, test, type Route } from '@playwright/test';
 import { expectAccessible } from './a11y';
 import { createUserWithMeeting } from './api';
-import { openMeeting, recordVideo, silentWav, storage } from './recording';
+import {
+  openMeeting,
+  recordVideo,
+  replaceRecording,
+  silentWav,
+  storage,
+} from './recording';
 
 test('вход и регистрация доступны', async ({ page, request }) => {
   const { email, password } = await createUserWithMeeting(request);
@@ -125,6 +131,14 @@ test('страницы встреч и загрузка записи досту�
   await page.unroute(action);
   await dialog.getByRole('button', { name: 'Отмена' }).click();
   await expect(dialog).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Удалить запись' }).click();
+  await replaceRecording(page, user.meeting.id, 'Новая.wav');
+  await dialog.getByRole('button', { name: 'Удалить', exact: true }).click();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Запись заменили' }),
+  ).toBeVisible();
+  await expectAccessible(page, 'запись заменили');
 
   await user.createMeeting('Идущая встреча', -10 * 60 * 1000);
   await user.createMeeting('Прошедшая встреча', -24 * 60 * 60 * 1000);

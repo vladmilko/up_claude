@@ -50,14 +50,15 @@ npm run dev:backend
 | `GET /meetings/:meetingId/recording`                      | запись встречи и предельный размер    | 200, 400, 401, 404      |
 | `POST /meetings/:meetingId/recording/uploads`             | начинает загрузку, выдаёт ссылку      | 201, 400, 401, 404, 409 |
 | `POST /meetings/:meetingId/recording/uploads/:id/confirm` | проверяет объект и делает его записью | 200, 400, 401, 404, 409 |
-| `DELETE /meetings/:meetingId/recording`                   | удаляет запись: объект и строку       | 204, 400, 401, 404      |
+| `DELETE /meetings/:meetingId/recording?recordingId=`      | удаляет названную запись              | 204, 400, 401, 404, 409 |
 
 - Тело начала загрузки: `fileName` (до 255 символов), `contentType` (MP3, M4A, WAV, OGG, MP4, WebM), `size` в байтах. Ответ: `{ "uploadId": "...", "uploadUrl": "..." }`.
 - Файл передаётся запросом `PUT` на `uploadUrl` с тем же `Content-Type`. Тип и размер подписаны: другой объект хранилище не примет. Ссылка действует час.
-- `GET` отвечает `{ "recording": null | { "fileName", "contentType", "size", "uploadedAt", "playbackUrl", "downloadUrl" }, "maxSizeBytes": 1073741824 }`. Незавершённая загрузка записью не считается.
+- `GET` отвечает `{ "recording": null | { "id", "fileName", "contentType", "size", "uploadedAt", "playbackUrl", "downloadUrl" }, "maxSizeBytes": 1073741824 }`. Незавершённая загрузка записью не считается.
 - `playbackUrl` и `downloadUrl` — подписанные ссылки прямо в хранилище, действуют 4 часа. Первая поддерживает `Range` (перемотка), вторая отдаёт файл с `Content-Disposition: attachment` и исходным именем.
 - Новая загрузка вытесняет незавершённую: её объект удаляется, а подтверждение даёт 404. При уже загруженной записи — 409.
 - Подтверждение без объекта или с объектом другого размера даёт 409, такой объект удаляется.
+- `DELETE` удаляет объект и строку записи. `recordingId` обязателен — это `id` из `GET`. Если запись встречи уже другая, ответ 409 и она остаётся.
 - `DELETE` можно повторять: без записи он тоже отвечает 204. Незавершённую загрузку он не трогает.
 - Чужая и несуществующая встреча дают один и тот же 404.
 

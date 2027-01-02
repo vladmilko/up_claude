@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { QueryBus } from '@nestjs/cqrs';
 import { GetMeetingQuery } from '../../meetings/queries/get-meeting.query.js';
 import type { PrismaService } from '../../prisma/prisma.service.js';
@@ -16,7 +16,9 @@ describe('DeleteRecordingHandler', () => {
     queryBus as unknown as QueryBus,
   );
   const remove = () =>
-    handler.execute(new DeleteRecordingCommand('user-1', 'meeting-1'));
+    handler.execute(
+      new DeleteRecordingCommand('user-1', 'meeting-1', 'upload-1'),
+    );
   const row = { id: 'upload-1', objectKey: 'key', uploadedAt: new Date() };
 
   beforeEach(() => {
@@ -55,6 +57,15 @@ describe('DeleteRecordingHandler', () => {
 
     await remove();
 
+    expect(storage.delete).not.toHaveBeenCalled();
+    expect(recording.deleteMany).not.toHaveBeenCalled();
+  });
+
+  // Пока пользователь подтверждал, запись удалили и загрузили другую.
+  it('не трогает запись, загруженную взамен названной', async () => {
+    recording.findUnique.mockResolvedValue({ ...row, id: 'upload-2' });
+
+    await expect(remove()).rejects.toThrow(ConflictException);
     expect(storage.delete).not.toHaveBeenCalled();
     expect(recording.deleteMany).not.toHaveBeenCalled();
   });

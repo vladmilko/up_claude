@@ -77,11 +77,20 @@ export async function confirmUpload(
   return response;
 }
 
+/** `replaced` — у встречи уже другая запись, и она не удалена. */
 export async function deleteRecording(
   meetingId: string,
-): Promise<{ deleted: true } | Failure> {
-  const response = await send('DELETE', recordingPath(meetingId), {
-    404: NOT_FOUND,
-  });
-  return response instanceof Response ? { deleted: true } : response;
+  recordingId: string,
+): Promise<{ deleted: true } | { replaced: true } | Failure> {
+  const replaced = 'Запись заменили.';
+  const response = await send(
+    'DELETE',
+    `${recordingPath(meetingId)}?recordingId=${encodeURIComponent(recordingId)}`,
+    { 404: NOT_FOUND, 409: replaced },
+  );
+  if (response instanceof Response) return { deleted: true };
+  if ('error' in response && response.error === replaced) {
+    return { replaced: true };
+  }
+  return response;
 }
