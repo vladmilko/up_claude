@@ -3,6 +3,7 @@
 import { buttonVariants } from '@heroui/react';
 import { formatSize } from '@/lib/recording-file';
 import type { PlayableRecording } from '@/lib/recordings';
+import { DeleteRecording } from './delete-recording';
 import { RecordingPlayer } from './recording-player';
 import { useIsClient } from '@/lib/use-is-client';
 
@@ -14,7 +15,13 @@ const format = new Intl.DateTimeFormat('ru-RU', {
   minute: '2-digit',
 });
 
-export function RecordingInfo({ recording }: { recording: PlayableRecording }) {
+export function RecordingInfo({
+  meetingId,
+  recording,
+}: {
+  meetingId: string;
+  recording: PlayableRecording;
+}) {
   // Дата — в часовом поясе браузера: сервер его не знает.
   const isClient = useIsClient();
 
@@ -38,13 +45,19 @@ export function RecordingInfo({ recording }: { recording: PlayableRecording }) {
         src={recording.playbackUrl}
         contentType={recording.contentType}
       />
-      {/* Имя файла задаёт хранилище: `download` на чужом origin не действует. */}
-      <a
-        href={recording.downloadUrl}
-        className={buttonVariants({ variant: 'tertiary' })}
-      >
-        Скачать
-      </a>
+      <div className="flex flex-wrap gap-3">
+        {/* Имя файла задаёт хранилище: `download` на чужом origin не действует. */}
+        <a
+          href={recording.downloadUrl}
+          className={buttonVariants({
+            variant: 'tertiary',
+            className: 'min-h-11',
+          })}
+        >
+          Скачать
+        </a>
+        <DeleteRecording meetingId={meetingId} fileName={recording.fileName} />
+      </div>
     </div>
   );
 }

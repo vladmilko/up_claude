@@ -15,7 +15,11 @@ export function RecordingSection({
       aria-labelledby="recording-heading"
       className="flex w-full flex-col items-start gap-4"
     >
-      <h2 id="recording-heading" className="font-display text-xl font-medium">
+      <h2
+        id="recording-heading"
+        tabIndex={-1}
+        className="font-display text-xl font-medium"
+      >
         Запись встречи
       </h2>
       {state === 'unavailable' ? (
@@ -26,7 +30,12 @@ export function RecordingSection({
           <RetryButton />
         </div>
       ) : state.recording ? (
-        <RecordingInfo recording={state.recording} />
+        // key: диалог и ошибка удаления не должны перейти на другую встречу.
+        <RecordingInfo
+          key={meetingId}
+          meetingId={meetingId}
+          recording={state.recording}
+        />
       ) : (
         // key: состояние загрузки не должно перейти на другую встречу.
         <RecordingUpload

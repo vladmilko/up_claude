@@ -1,6 +1,7 @@
 import type { CommandBus, QueryBus } from '@nestjs/cqrs';
 import type { AuthUser } from '../auth/auth.types.js';
 import { ConfirmUploadCommand } from './commands/confirm-upload.command.js';
+import { DeleteRecordingCommand } from './commands/delete-recording.command.js';
 import { StartUploadCommand } from './commands/start-upload.command.js';
 import { GetRecordingQuery } from './queries/get-recording.query.js';
 import { RecordingsController } from './recordings.controller.js';
@@ -23,6 +24,14 @@ describe('RecordingsController', () => {
 
     expect(queryBus.execute).toHaveBeenCalledWith(
       new GetRecordingQuery('user-1', 'meeting-1'),
+    );
+  });
+
+  it('удаляет запись через CommandBus', () => {
+    void controller.remove(user, 'meeting-1');
+
+    expect(commandBus.execute).toHaveBeenCalledWith(
+      new DeleteRecordingCommand('user-1', 'meeting-1'),
     );
   });
 

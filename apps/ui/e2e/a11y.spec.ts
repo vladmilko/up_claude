@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Route } from '@playwright/test';
 import { expectAccessible } from './a11y';
 import { createUserWithMeeting } from './api';
 import { openMeeting, recordVideo, silentWav, storage } from './recording';
@@ -80,10 +80,12 @@ test('страницы встреч и загрузка записи досту�
 
   // Файл передан, а подтверждение (Server Action) не отвечает.
   const action = (url: URL) => url.pathname === `/meetings/${user.meeting.id}`;
+  let confirmation: Route | undefined;
   await page.route(storage, async (route) => {
-    await page.route(action, (sent) =>
-      sent.request().method() === 'POST' ? undefined : sent.fallback(),
-    );
+    await page.route(action, (sent) => {
+      if (sent.request().method() !== 'POST') return sent.fallback();
+      confirmation = sent;
+    });
     await route.continue();
   });
   await page.getByRole('button', { name: 'Повторить' }).click();
@@ -91,12 +93,38 @@ test('страницы встреч и загрузка записи досту�
   await expectAccessible(page, 'проверка файла');
   await page.unroute(storage);
   // Задержанное подтверждение уходит дальше: запись сохраняется.
+  const confirmed = page.waitForResponse(
+    (response) => response.request() === confirmation!.request(),
+  );
+  await confirmation!.continue();
+  await (await confirmed).finished();
   await page.unroute(action);
   await page.reload();
 
   await expect(page.getByRole('link', { name: 'Скачать' })).toBeVisible();
   await expect(page.getByLabel('Плеер записи')).toBeVisible();
   await expectAccessible(page, 'встреча с записью');
+
+  await page.getByRole('button', { name: 'Удалить запись' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toBeVisible();
+  await expectAccessible(page, 'подтверждение удаления');
+  // Server Action задерживается, затем обрывается: запись остаётся.
+  let abortDeletion = () => {};
+  await page.route(action, async (sent) => {
+    if (sent.request().method() !== 'POST') return sent.fallback();
+    await new Promise<void>((resolve) => (abortDeletion = resolve));
+    await sent.abort();
+  });
+  await dialog.getByRole('button', { name: 'Удалить', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: /Удаляем/ })).toBeVisible();
+  await expectAccessible(page, 'идёт удаление');
+  abortDeletion();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expectAccessible(page, 'ошибка удаления');
+  await page.unroute(action);
+  await dialog.getByRole('button', { name: 'Отмена' }).click();
+  await expect(dialog).toHaveCount(0);
 
   await user.createMeeting('Идущая встреча', -10 * 60 * 1000);
   await user.createMeeting('Прошедшая встреча', -24 * 60 * 60 * 1000);

@@ -15,7 +15,8 @@ export type ConfirmUploadResult =
 const UNAVAILABLE = 'Сервис временно недоступен. Попробуйте ещё раз.';
 const NOT_FOUND = 'Встреча не найдена.';
 
-async function post(
+async function send(
+  method: 'POST' | 'DELETE',
   path: string,
   messages: Partial<Record<number, string>>,
   body?: unknown,
@@ -23,7 +24,7 @@ async function post(
   const token = await readToken();
   if (!token) return { unauthorized: true };
 
-  const response = await requestBackend(path, token, { method: 'POST', body });
+  const response = await requestBackend(path, token, { method, body });
   if (response?.status === 401) return { unauthorized: true };
   if (!response?.ok) {
     return { error: messages[response?.status ?? 0] ?? UNAVAILABLE };
@@ -31,14 +32,18 @@ async function post(
   return response;
 }
 
+const recordingPath = (meetingId: string) =>
+  `/meetings/${encodeURIComponent(meetingId)}/recording`;
+
 const uploadsPath = (meetingId: string) =>
-  `/meetings/${encodeURIComponent(meetingId)}/recording/uploads`;
+  `${recordingPath(meetingId)}/uploads`;
 
 export async function startUpload(
   meetingId: string,
   file: { fileName: string; contentType: string; size: number },
 ): Promise<StartUploadResult> {
-  const response = await post(
+  const response = await send(
+    'POST',
     uploadsPath(meetingId),
     {
       400: 'Файл не подходит: проверьте формат и размер.',
@@ -60,7 +65,8 @@ export async function confirmUpload(
   uploadId: string,
 ): Promise<ConfirmUploadResult> {
   const failed = 'Загрузка не завершена. Попробуйте ещё раз.';
-  const response = await post(
+  const response = await send(
+    'POST',
     `${uploadsPath(meetingId)}/${encodeURIComponent(uploadId)}/confirm`,
     { 404: failed, 409: failed },
   );
@@ -69,4 +75,13 @@ export async function confirmUpload(
     return { ...response, transient: true };
   }
   return response;
+}
+
+export async function deleteRecording(
+  meetingId: string,
+): Promise<{ deleted: true } | Failure> {
+  const response = await send('DELETE', recordingPath(meetingId), {
+    404: NOT_FOUND,
+  });
+  return response instanceof Response ? { deleted: true } : response;
 }
