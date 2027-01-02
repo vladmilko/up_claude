@@ -17,7 +17,7 @@ describe('fetchMeetings', () => {
   beforeEach(() => vi.useFakeTimers({ now: new Date('2026-06-10T12:00Z') }));
   afterEach(() => vi.useRealTimers());
 
-  it('splits meetings into current and three latest past ones', async () => {
+  it('splits meetings into current and past ones, latest first', async () => {
     respond(
       Response.json([
         meeting('old', '2026-06-01T10:00Z', '2026-06-01T11:00Z'),
@@ -36,7 +36,12 @@ describe('fetchMeetings', () => {
         { id: 'ongoing', isOngoing: true },
         { id: 'future', isOngoing: false },
       ],
-      recent: [{ id: 'latest' }, { id: 'middle' }, { id: 'earlier' }],
+      past: [
+        { id: 'latest' },
+        { id: 'middle' },
+        { id: 'earlier' },
+        { id: 'old' },
+      ],
     });
     expect(fetch).toHaveBeenCalledWith(
       'http://localhost:3001/meetings',

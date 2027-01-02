@@ -6,7 +6,7 @@ const PASSWORD = 'Str0ng-Passw0rd!';
 const HOUR_MS = 60 * 60 * 1000;
 
 /**
- * Готовит пользователя и его встречу через API: формы создания в `ui` нет.
+ * Готовит пользователя и его встречу через API, минуя форму `ui`.
  * Префикс email нужен, чтобы после прогона удалить данные.
  */
 export async function createUserWithMeeting(request: APIRequestContext) {

@@ -76,7 +76,7 @@ describe('HomePage', () => {
   it('shows current and past meetings', async () => {
     vi.mocked(fetchMeetings).mockResolvedValue({
       current: [{ ...meeting, isOngoing: true }],
-      recent: [{ ...meeting, id: '2', title: 'Демо' }],
+      past: [{ ...meeting, id: '2', title: 'Демо' }],
     });
 
     render(await dashboard().load());
@@ -87,8 +87,35 @@ describe('HomePage', () => {
     expect(screen.getByText('Демо')).toBeTruthy();
   });
 
+  it('shows only three latest past meetings and links to all of them', async () => {
+    vi.mocked(fetchMeetings).mockResolvedValue({
+      current: [],
+      past: ['1', '2', '3', '4'].map((id) => ({
+        ...meeting,
+        id,
+        title: `Встреча ${id}`,
+      })),
+    });
+
+    render(await dashboard().load());
+
+    expect(screen.getByText('Встреча 3')).toBeTruthy();
+    expect(screen.queryByText('Встреча 4')).toBeNull();
+    const all = screen.getByRole('link', { name: 'Все прошедшие встречи' });
+    expect(all.getAttribute('href')).toBe('/meetings/past');
+  });
+
+  it('links to the new meeting form', async () => {
+    vi.mocked(fetchMeetings).mockResolvedValue({ current: [], past: [] });
+
+    render(await dashboard().load());
+
+    const create = screen.getByRole('link', { name: 'Создать встречу' });
+    expect(create.getAttribute('href')).toBe('/meetings/new');
+  });
+
   it('shows the empty state without the past section', async () => {
-    vi.mocked(fetchMeetings).mockResolvedValue({ current: [], recent: [] });
+    vi.mocked(fetchMeetings).mockResolvedValue({ current: [], past: [] });
 
     render(await dashboard().load());
 

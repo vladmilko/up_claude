@@ -1,4 +1,4 @@
-import { MeetingShell } from './meeting-shell';
+import { MeetingShell } from '../meeting-shell';
 
 export default function MeetingNotFound() {
   return (

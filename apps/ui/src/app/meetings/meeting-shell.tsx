@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 export const SHELL_CLASS =
   'mx-auto flex w-full max-w-3xl flex-col items-start gap-6 px-6 py-10';
 
-/** Общая рамка состояний страницы встречи: из каждого можно вернуться. */
+/** Общая рамка внутренних страниц о встречах: с каждой можно вернуться. */
 export function MeetingShell({ children }: { children: ReactNode }) {
   return (
     <main className={SHELL_CLASS}>
