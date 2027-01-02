@@ -112,33 +112,6 @@ describe('DeleteRecording', () => {
     );
   });
 
-  it('waits for the closing dialog to release the page', async () => {
-    const { container } = render(
-      <section>
-        <h2 tabIndex={-1}>Запись встречи</h2>
-      </section>,
-    );
-    const heading = screen.getByRole('heading');
-    container.setAttribute('inert', '');
-    const focus = vi.spyOn(heading, 'focus');
-    const dialogTree = render(<DeleteRecording {...props} fileName="a" />, {
-      container: heading.parentElement!.appendChild(
-        document.createElement('div'),
-      ),
-    });
-    await userEvent.click(
-      dialogTree.getByRole('button', { name: 'Удалить запись', hidden: true }),
-    );
-    await userEvent.click(button('Удалить'));
-
-    dialogTree.unmount();
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(focus).not.toHaveBeenCalled();
-    container.removeAttribute('inert');
-
-    await waitFor(() => expect(focus).toHaveBeenCalled());
-  });
-
   // Уход со страницы тоже размонтирует эффекты.
   it('leaves the focus alone when nothing was deleted', () => {
     const { unmount } = render(

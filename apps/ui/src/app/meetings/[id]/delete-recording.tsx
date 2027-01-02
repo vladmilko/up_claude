@@ -3,15 +3,8 @@
 import { Alert, AlertDialog, Button, Spinner } from '@heroui/react';
 import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useRef, useState } from 'react';
+import { focusWhenReachable } from '@/lib/focus-when-reachable';
 import { deleteRecording } from './actions';
-
-/** Пока открытый диалог не исчез, остальная страница `inert`: фокус не встанет. */
-function focusWhenReachable(element: Element & HTMLOrSVGElement) {
-  requestAnimationFrame(() => {
-    if (element.closest('[inert]')) focusWhenReachable(element);
-    else element.focus();
-  });
-}
 
 export function DeleteRecording({
   meetingId,
@@ -124,7 +117,7 @@ export function DeleteRecording({
                 Отмена
               </Button>
               <Button
-                variant="danger-soft"
+                variant="danger"
                 className="min-h-11"
                 isPending={isDeleting}
                 onPress={() => void remove()}

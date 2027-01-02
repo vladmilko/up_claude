@@ -21,6 +21,7 @@
 - Компоненты берутся из `@heroui/react`. Это v3: API отличается от v2, `HeroUIProvider` не нужен. Документацию компонентов смотреть через skill `heroui-react`, а не по памяти.
 - Порядок импортов в `globals.css` не менять: `tailwindcss`, затем `@heroui/styles`.
 - Тёмная тема включается атрибутом `data-theme` (скрипт в `layout.tsx`), а не `prefers-color-scheme`. Цвета брать из токенов темы HeroUI (`bg-background`, `text-foreground` и т. п.): они переключаются вместе с темой. Исключение — фон `body` (`Canvas` в `globals.css`): это цвет холста браузера, без него axe неверно меряет контраст.
+- Фокус после закрытия диалога на элемент вне него переносить функцией `focusWhenReachable` (`src/lib/focus-when-reachable.ts`); jsdom ошибку прямого `focus()` не воспроизводит, поэтому такой перенос проверять браузерным e2e.
 - Tailwind подключён через `@tailwindcss/turbopack` в `next.config.ts`; `postcss.config` не добавлять.
 
 ## Проверки
