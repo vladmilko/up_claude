@@ -55,7 +55,17 @@ describe('putFile', () => {
       'content-type',
       'audio/mpeg',
     );
+    expect(request.setRequestHeader).toHaveBeenCalledWith('if-none-match', '*');
     expect(request.send).toHaveBeenCalledWith(file);
+  });
+
+  // Браузер мог сам повторить PUT, ответ на который потерялся.
+  it('treats a file that is already there as sent', async () => {
+    const { done, request } = start();
+
+    request.respond(412);
+
+    await expect(done).resolves.toBe(true);
   });
 
   it('reports how much has been sent', () => {

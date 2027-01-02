@@ -53,7 +53,7 @@ npm run dev:backend
 | `DELETE /meetings/:meetingId/recording?recordingId=`      | удаляет названную запись              | 204, 400, 401, 404, 409 |
 
 - Тело начала загрузки: `fileName` (до 255 символов), `contentType` (MP3, M4A, WAV, OGG, MP4, WebM), `size` в байтах. Ответ: `{ "uploadId": "...", "uploadUrl": "..." }`.
-- Файл передаётся запросом `PUT` на `uploadUrl` с тем же `Content-Type`. Тип и размер подписаны: другой объект хранилище не примет. Ссылка действует час.
+- Файл передаётся запросом `PUT` на `uploadUrl` с тем же `Content-Type` и заголовком `If-None-Match: *`. Тип, размер и условие подписаны: другой объект хранилище не примет, а занятый ключ не перезапишет (ответ 412, см. `docs/adr/0002-immutable-recording.md`). Ссылка действует час.
 - `GET` отвечает `{ "recording": null | { "id", "fileName", "contentType", "size", "uploadedAt", "playbackUrl", "downloadUrl" }, "maxSizeBytes": 1073741824 }`. Незавершённая загрузка записью не считается.
 - `playbackUrl` и `downloadUrl` — подписанные ссылки прямо в хранилище, действуют 4 часа. Первая поддерживает `Range` (перемотка), вторая отдаёт файл с `Content-Disposition: attachment` и исходным именем.
 - Новая загрузка вытесняет незавершённую: её объект удаляется, а подтверждение даёт 404. При уже загруженной записи — 409.

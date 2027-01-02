@@ -32,7 +32,7 @@ describe('RecordingStorage', () => {
     vi.restoreAllMocks();
   });
 
-  it('подписывает ссылку на загрузку вместе с типом и размером', async () => {
+  it('подписывает ссылку на загрузку вместе с типом, размером и условием', async () => {
     const url = new URL(
       await storage.createUploadUrl('meeting/file', 'audio/mpeg', 5),
     );
@@ -40,7 +40,7 @@ describe('RecordingStorage', () => {
     expect(url.origin).toBe('http://storage.test:8333');
     expect(url.pathname).toBe('/recordings/meeting/file');
     expect(url.searchParams.get('X-Amz-SignedHeaders')).toBe(
-      'content-length;content-type;host',
+      'content-length;content-type;host;if-none-match',
     );
     expect(url.searchParams.get('X-Amz-Expires')).toBe('3600');
     // Контрольная сумма пустого тела сломала бы загрузку.
